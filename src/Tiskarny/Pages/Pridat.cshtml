@@ -77,9 +77,12 @@ else if (Model.Preview is not null && Model.PreviewView is not null)
         {
             <p class="meta">Sériové číslo: @Model.Preview.Serial</p>
         }
-        @if (Model.Preview.PageCount is int pages)
+        @{
+            var previewPages = PageStats.LifetimeText(Model.Preview.PageCount, Model.Preview.PageCountMono, Model.Preview.PageCountColor);
+        }
+        @if (previewPages.Length > 0)
         {
-            <p class="meta">Počet stran: @pages.ToString("N0", Cas.Cs)</p>
+            <p class="meta">Počet stran: @previewPages</p>
         }
         @if (Model.Preview.Supplies.Count > 0)
         {

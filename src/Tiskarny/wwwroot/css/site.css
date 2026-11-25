@@ -244,6 +244,8 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
 .event { display: grid; grid-template-columns: 9.5rem 7rem 1fr; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .event:last-child { border-bottom: 0; }
 .event strong { font-weight: 650; }
+.months { margin-top: .5rem; }
+.months th:last-child, .months td:last-child { text-align: right; }
 .sev-critical { color: var(--err); }
 .sev-warning { color: var(--warn); }
 .sev-info { color: var(--muted); }

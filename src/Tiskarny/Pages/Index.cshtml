@@ -73,9 +73,20 @@ else
                 <footer>
                     <p class="quiet">
                         @(printer.LastPollUtc is DateTime poll ? Cas.Pred(poll) : "zatím nezkontrolováno")
-                        @if (printer.PageCount is int pages)
+                        @{
+                            var life = PageStats.LifetimeText(printer.PageCount, printer.PageCountMono, printer.PageCountColor);
+                        }
+                        @if (life.Length > 0)
                         {
-                            <text> · @pages.ToString("N0", Cas.Cs) stran</text>
+                            <text> · @life</text>
+                        }
+                        @if (Model.ThisMonth.TryGetValue(printer.Id, out var monthRow))
+                        {
+                            var monthText = PageStats.MonthUsageText(monthRow);
+                            if (monthText.Length > 0)
+                            {
+                                <text> · tento měsíc @monthText</text>
+                            }
                         }
                     </p>
                     @if (printer.Enabled)

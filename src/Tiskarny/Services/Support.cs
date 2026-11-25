@@ -124,6 +124,14 @@ public static class Cas
             : "každé " + Czech.Pocet(minutes, "minutu", "minuty", "minut");
     }
 
+    public static DateTime NowLocal(DateTime? utc = null) => Local(utc ?? DateTime.UtcNow);
+
+    public static (int Year, int Month) CurrentYearMonth(DateTime? utc = null)
+    {
+        var local = NowLocal(utc);
+        return (local.Year, local.Month);
+    }
+
     private static TimeZoneInfo LoadZone()
     {
         try

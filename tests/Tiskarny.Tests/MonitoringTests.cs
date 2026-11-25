@@ -29,11 +29,28 @@ public class MibParserTests
         Assert.Equal("uctarna", reading.ReportedName);
         Assert.Equal("HP LaserJet M428", reading.Model);
         Assert.Equal(12345, reading.PageCount);
+        Assert.Null(reading.PageCountMono);
+        Assert.Null(reading.PageCountColor);
         var black = Assert.Single(reading.Supplies, s => s.Color == "black");
         Assert.Equal("toner", black.Kind);
         Assert.Equal(12, black.Percent);
         var waste = Assert.Single(reading.Supplies, s => s.Kind == "waste");
         Assert.Equal(90, waste.Percent);
+    }
+
+    [Fact]
+    public void ParsesHpMonoAndColorPageCounts()
+    {
+        var reading = MibParser.Parse(
+        [
+            Int("1.3.6.1.2.1.43.10.2.1.4.1.1", 20000),
+            Int("1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.6.0", 15000),
+            Int("1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.7.0", 5000)
+        ]);
+
+        Assert.Equal(20000, reading.PageCount);
+        Assert.Equal(15000, reading.PageCountMono);
+        Assert.Equal(5000, reading.PageCountColor);
     }
 
     [Fact]
@@ -87,7 +104,7 @@ public class HealthTests
     [Fact]
     public void PrintingWithLowTonerIsWarning()
     {
-        var reading = new PrinterReading(true, "M428", "uctarna", null, null, 10, "printing", [],
+        var reading = new PrinterReading(true, "M428", "uctarna", null, null, 10, null, null, "printing", [],
         [
             new SupplyReading("1.1", "Black Cartridge", "toner", "black", 12, 100, 12)
         ]);
@@ -101,7 +118,7 @@ public class HealthTests
     [Fact]
     public void JamBeatsPrinting()
     {
-        var reading = new PrinterReading(true, null, null, null, null, null, "printing",
+        var reading = new PrinterReading(true, null, null, null, null, null, null, null, "printing",
             [new DeviceProblem("jammed", "critical", "Zaseknutý papír")], []);
         var view = HealthEvaluator.Present(reading, Limits);
         Assert.Equal("error", view.Status);
@@ -206,5 +223,42 @@ public class TimeTests
         Assert.Equal("právě teď", Cas.Pred(now.AddSeconds(-10), now));
         Assert.Equal("před 5 minutami", Cas.Pred(now.AddMinutes(-5), now));
         Assert.Equal("před 1 hodinou", Cas.Pred(now.AddHours(-1), now));
+    }
+}
+
+public class PageStatsTests
+{
+    [Fact]
+    public void PrintedIsLastMinusStart()
+    {
+        Assert.Equal(120, PageStats.Printed(1000, 1120));
+        Assert.Null(PageStats.Printed(1000, 900));
+        Assert.Null(PageStats.Printed(null, 10));
+    }
+
+    [Fact]
+    public void LifetimeTextSplitsColorWhenBothPresent()
+    {
+        var text = PageStats.LifetimeText(20000, 15000, 5000);
+        Assert.Contains("čb", text);
+        Assert.Contains("barevně", text);
+        Assert.Contains("celkem", text);
+    }
+
+    [Fact]
+    public void MonthUsageUsesDeltas()
+    {
+        var month = new PageMonth
+        {
+            StartTotal = 1000,
+            LastTotal = 1300,
+            StartMono = 800,
+            LastMono = 1000,
+            StartColor = 200,
+            LastColor = 300
+        };
+        var text = PageStats.MonthUsageText(month);
+        Assert.Contains("čb", text);
+        Assert.Contains("barevně", text);
     }
 }

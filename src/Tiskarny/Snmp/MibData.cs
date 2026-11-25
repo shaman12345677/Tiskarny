@@ -23,4 +23,8 @@ public static class Oids
     public const string Console = "1.3.6.1.2.1.43.16.5.1.2";
     public const string Alerts = "1.3.6.1.2.1.43.18.1.1";
     public const string HrPrinterTable = "1.3.6.1.2.1.25.3.5";
+    /// <summary>HP LaserJet: celkem / čb / barevně.</summary>
+    public const string HpTotalPages = "1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.5.0";
+    public const string HpMonoPages = "1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.6.0";
+    public const string HpColorPages = "1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.7.0";
 }

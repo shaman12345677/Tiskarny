@@ -27,6 +27,8 @@ public sealed record PrinterReading(
     string? Serial,
     string? Display,
     int? PageCount,
+    int? PageCountMono,
+    int? PageCountColor,
     string Activity,
     IReadOnlyList<DeviceProblem> Problems,
     IReadOnlyList<SupplyReading> Supplies);

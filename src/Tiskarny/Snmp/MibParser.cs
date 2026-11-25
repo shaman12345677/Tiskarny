@@ -48,7 +48,9 @@ public static class MibParser
         var printerName = FirstText(byOid, Oids.PrinterName + "." + deviceIndex) ?? FirstUnder(byOid, Oids.PrinterName);
         var reported = FirstFilled(sysName, printerName);
         var display = JoinUnder(byOid, Oids.Console);
-        var pageCount = MaxUnder(byOid, Oids.LifeCount);
+        var pageCount = MaxUnder(byOid, Oids.LifeCount) ?? IntAt(byOid, Oids.HpTotalPages);
+        var mono = IntAt(byOid, Oids.HpMonoPages);
+        var color = IntAt(byOid, Oids.HpColorPages);
         var supplies = ReadSupplies(byOid);
         var problems = ReadProblems(byOid, deviceIndex, display);
 
@@ -58,11 +60,16 @@ public static class MibParser
             ReportedName: Trim(reported, 200),
             Serial: Trim(serial, 120),
             Display: Trim(display, 500),
-            PageCount: pageCount is null ? null : (int)Math.Min(pageCount.Value, int.MaxValue),
+            PageCount: ToPages(pageCount),
+            PageCountMono: ToPages(mono),
+            PageCountColor: ToPages(color),
             Activity: activity,
             Problems: problems,
             Supplies: supplies);
     }
+
+    private static int? ToPages(long? value) =>
+        value is null or < 0 ? null : (int)Math.Min(value.Value, int.MaxValue);
 
     public static int? Percent(long? level, long? max)
     {

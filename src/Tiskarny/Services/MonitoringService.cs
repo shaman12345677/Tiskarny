@@ -90,7 +90,7 @@ public sealed class MonitoringService(
 
             var reading = probeResult.Responded
                 ? MibParser.Parse(probeResult.Bindings)
-                : new PrinterReading(false, null, null, null, null, null, "unknown", [], []);
+                : new PrinterReading(false, null, null, null, null, null, null, null, "unknown", [], []);
             var presented = HealthEvaluator.Present(reading, thresholds);
             if (!reading.Online && printer.LastSuccessUtc is DateTime last)
                 presented = presented with { Message = presented.Message + " Poslední kontakt " + Cas.Pred(last) + "." };
@@ -117,6 +117,9 @@ public sealed class MonitoringService(
                     printer.Serial = reading.Serial;
                 printer.Display = reading.Display;
                 printer.PageCount = reading.PageCount;
+                printer.PageCountMono = reading.PageCountMono;
+                printer.PageCountColor = reading.PageCountColor;
+                RecordMonth(db, printer, reading);
                 if (!printer.HasCustomName && !string.IsNullOrWhiteSpace(reading.ReportedName))
                     printer.Name = reading.ReportedName;
                 var existing = printer.Supplies.ToList();
@@ -193,6 +196,34 @@ public sealed class MonitoringService(
             return;
         var oldIds = await db.Alerts.OrderBy(a => a.CreatedUtc).Take(count - 2000).Select(a => a.Id).ToListAsync(ct);
         await db.Alerts.Where(a => oldIds.Contains(a.Id)).ExecuteDeleteAsync(ct);
+    }
+
+    private static void RecordMonth(AppDb db, Printer printer, PrinterReading reading)
+    {
+        if (reading.PageCount is null && reading.PageCountMono is null && reading.PageCountColor is null)
+            return;
+
+        var (year, month) = Cas.CurrentYearMonth(printer.LastPollUtc);
+        var row = db.PageMonths.Local.FirstOrDefault(m => m.PrinterId == printer.Id && m.Year == year && m.Month == month)
+            ?? db.PageMonths.FirstOrDefault(m => m.PrinterId == printer.Id && m.Year == year && m.Month == month);
+        if (row is null)
+        {
+            row = new PageMonth
+            {
+                Id = Guid.NewGuid(),
+                PrinterId = printer.Id,
+                Year = year,
+                Month = month,
+                StartTotal = reading.PageCount,
+                StartMono = reading.PageCountMono,
+                StartColor = reading.PageCountColor
+            };
+            db.PageMonths.Add(row);
+        }
+
+        row.LastTotal = reading.PageCount ?? row.LastTotal;
+        row.LastMono = reading.PageCountMono ?? row.LastMono;
+        row.LastColor = reading.PageCountColor ?? row.LastColor;
     }
 
     private static SupplySnapshot ToSnapshot(Supply supply) =>

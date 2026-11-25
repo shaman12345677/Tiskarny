@@ -12,6 +12,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
 {
     public Printer Item { get; private set; } = null!;
     public IReadOnlyList<PrinterAlert> Recent { get; private set; } = [];
+    public IReadOnlyList<PageMonth> Months { get; private set; } = [];
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -41,6 +42,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
             ModelState.AddModelError(string.Empty, "Zkontrolujte adresu a ostatní údaje.");
             Item = printer;
             Recent = await RecentOf(id, ct);
+            Months = await MonthsOf(id, ct);
             return Page();
         }
 
@@ -50,6 +52,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
             ModelState.AddModelError(string.Empty, "Jiná tiskárna už tuto adresu používá.");
             Item = printer;
             Recent = await RecentOf(id, ct);
+            Months = await MonthsOf(id, ct);
             return Page();
         }
 
@@ -87,6 +90,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
             return false;
         Item = printer;
         Recent = await RecentOf(id, ct);
+        Months = await MonthsOf(id, ct);
         Input = new InputModel
         {
             Name = printer.HasCustomName ? printer.Name : "",
@@ -102,6 +106,14 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
 
     private async Task<List<PrinterAlert>> RecentOf(Guid id, CancellationToken ct) =>
         await db.Alerts.Where(a => a.PrinterId == id).OrderByDescending(a => a.CreatedUtc).Take(12).ToListAsync(ct);
+
+    private async Task<List<PageMonth>> MonthsOf(Guid id, CancellationToken ct) =>
+        await db.PageMonths
+            .Where(m => m.PrinterId == id)
+            .OrderByDescending(m => m.Year)
+            .ThenByDescending(m => m.Month)
+            .Take(12)
+            .ToListAsync(ct);
 
     public sealed class InputModel
     {

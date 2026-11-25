@@ -24,7 +24,10 @@ public sealed class SnmpProbe
         Oids.HrDeviceDescr + ".1",
         Oids.PrinterName + ".1",
         Oids.Serial + ".1",
-        Oids.LifeCount + ".1.1"
+        Oids.LifeCount + ".1.1",
+        Oids.HpTotalPages,
+        Oids.HpMonoPages,
+        Oids.HpColorPages
     ];
 
     private static readonly string[] Tables =

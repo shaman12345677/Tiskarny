@@ -29,8 +29,9 @@
             facts.Add(Model.Item.Model);
         if (!string.IsNullOrWhiteSpace(Model.Item.Serial))
             facts.Add("SN " + Model.Item.Serial);
-        if (Model.Item.PageCount is int pages)
-            facts.Add(pages.ToString("N0", Cas.Cs) + " stran");
+        var life = PageStats.LifetimeText(Model.Item.PageCount, Model.Item.PageCountMono, Model.Item.PageCountColor);
+        if (life.Length > 0)
+            facts.Add(life);
         if (Model.Item.LastPollUtc is DateTime poll)
             facts.Add("kontrola " + Cas.Pred(poll));
     }
@@ -45,6 +46,32 @@
         </form>
     }
 </section>
+
+@if (Model.Months.Count > 0)
+{
+    <section class="panel">
+        <h3>Spotřeba</h3>
+        <p class="hint">Počet stran vytištěných v kalendářním měsíci (rozdíl počítadel od první kontroly v daném měsíci).</p>
+        <table class="months">
+            <thead>
+                <tr>
+                    <th>Měsíc</th>
+                    <th>Vytištěno</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var month in Model.Months)
+            {
+                var usage = PageStats.MonthUsageText(month);
+                <tr>
+                    <td>@PageStats.MonthLabel(month.Year, month.Month)</td>
+                    <td>@(usage.Length > 0 ? usage : "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </section>
+}
 
 @if (Model.Item.Supplies.Count > 0)
 {

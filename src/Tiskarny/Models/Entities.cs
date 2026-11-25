@@ -20,6 +20,8 @@ public sealed class Printer
     public string? Serial { get; set; }
     public string? Display { get; set; }
     public int? PageCount { get; set; }
+    public int? PageCountMono { get; set; }
+    public int? PageCountColor { get; set; }
     public string ProblemState { get; set; } = "";
     public DateTime? LastPollUtc { get; set; }
     public DateTime? LastSuccessUtc { get; set; }
@@ -27,6 +29,22 @@ public sealed class Printer
 
     public List<Supply> Supplies { get; set; } = [];
     public List<PrinterAlert> Alerts { get; set; } = [];
+    public List<PageMonth> PageMonths { get; set; } = [];
+}
+
+public sealed class PageMonth
+{
+    public Guid Id { get; set; }
+    public Guid PrinterId { get; set; }
+    public int Year { get; set; }
+    public int Month { get; set; }
+    public int? StartTotal { get; set; }
+    public int? StartMono { get; set; }
+    public int? StartColor { get; set; }
+    public int? LastTotal { get; set; }
+    public int? LastMono { get; set; }
+    public int? LastColor { get; set; }
+    public Printer? Printer { get; set; }
 }
 
 public sealed class Supply

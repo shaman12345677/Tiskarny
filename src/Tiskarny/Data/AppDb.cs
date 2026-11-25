@@ -8,6 +8,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<Printer> Printers => Set<Printer>();
     public DbSet<Supply> Supplies => Set<Supply>();
     public DbSet<PrinterAlert> Alerts => Set<PrinterAlert>();
+    public DbSet<PageMonth> PageMonths => Set<PageMonth>();
     public DbSet<Setting> Settings => Set<Setting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -55,12 +56,61 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<PageMonth>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.Id).ValueGeneratedNever();
+            entity.HasIndex(m => new { m.PrinterId, m.Year, m.Month }).IsUnique();
+            entity.HasOne(m => m.Printer)
+                .WithMany(p => p.PageMonths)
+                .HasForeignKey(m => m.PrinterId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<Setting>(entity =>
         {
             entity.HasKey(s => s.Key);
             entity.Property(s => s.Key).HasMaxLength(80);
             entity.Property(s => s.Value).HasMaxLength(4000);
         });
+    }
+
+    public static void UpgradeSchema(AppDb db)
+    {
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS "PageMonths" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_PageMonths" PRIMARY KEY,
+                "PrinterId" TEXT NOT NULL,
+                "Year" INTEGER NOT NULL,
+                "Month" INTEGER NOT NULL,
+                "StartTotal" INTEGER NULL,
+                "StartMono" INTEGER NULL,
+                "StartColor" INTEGER NULL,
+                "LastTotal" INTEGER NULL,
+                "LastMono" INTEGER NULL,
+                "LastColor" INTEGER NULL,
+                CONSTRAINT "FK_PageMonths_Printers_PrinterId" FOREIGN KEY ("PrinterId") REFERENCES "Printers" ("Id") ON DELETE CASCADE
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_PageMonths_PrinterId_Year_Month"
+            ON "PageMonths" ("PrinterId", "Year", "Month");
+            """);
+        TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountMono" INTEGER NULL;""");
+        TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountColor" INTEGER NULL;""");
+    }
+
+    private static void TryAddColumn(AppDb db, string sql)
+    {
+        try
+        {
+            db.Database.ExecuteSqlRaw(sql);
+        }
+        catch (Exception ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
+        {
+        }
     }
 }
 

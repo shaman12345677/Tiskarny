@@ -79,6 +79,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDb>();
     db.Database.EnsureCreated();
     db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+    AppDb.UpgradeSchema(db);
     DbSeeder.Seed(db);
 }
 
