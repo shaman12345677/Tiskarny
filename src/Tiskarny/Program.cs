@@ -50,7 +50,8 @@ builder.Services.AddSingleton<NetworkScanner>();
 builder.Services.AddSingleton<MonitoringService>();
 builder.Services.AddScoped<Mailer>();
 builder.Services.AddHostedService<PrinterPoller>();
-builder.Services.AddHostedService<UpdateChecker>();
+builder.Services.AddSingleton<UpdateChecker>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());
 builder.Services.AddMemoryCache();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

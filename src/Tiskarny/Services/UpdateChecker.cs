@@ -12,6 +12,7 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
     private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
     private static readonly HttpClient Http = CreateClient();
+    private readonly SemaphoreSlim gate = new(1, 1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -28,7 +29,7 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         {
             try
             {
-                await CheckOnceAsync(stoppingToken);
+                await CheckNowAsync(manual: false, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -50,14 +51,38 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         }
     }
 
-    private async Task CheckOnceAsync(CancellationToken ct)
+    public async Task<(bool Ok, string Detail)> CheckNowAsync(bool manual, CancellationToken ct)
+    {
+        if (!await gate.WaitAsync(0, ct))
+            return (false, "Kontrola aktualizace už běží.");
+
+        try
+        {
+            return await CheckCoreAsync(manual, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Kontrola aktualizace selhala.");
+            return (false, "Kontrola selhala: " + ex.Message);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<(bool Ok, string Detail)> CheckCoreAsync(bool manual, CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
         var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
-        if (settings.Get(SettingKeys.UpdateEnabled, "1") != "1")
+        if (!manual && settings.Get(SettingKeys.UpdateEnabled, "1") != "1")
         {
             logger.LogInformation("Automatické aktualizace jsou vypnuté.");
-            return;
+            return (true, "Automatické aktualizace jsou vypnuté.");
         }
 
         var token = settings.Get(SettingKeys.UpdateToken);
@@ -65,13 +90,13 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         if (string.IsNullOrWhiteSpace(token))
         {
             logger.LogWarning("Aktualizace přeskočena: v Nastavení chybí GitHub token.");
-            return;
+            return (false, "V Nastavení chybí GitHub token.");
         }
 
         if (string.IsNullOrWhiteSpace(repo) || !repo.Contains('/'))
         {
             logger.LogWarning("Aktualizace přeskočena: neplatné GitHub repo ({Repo}).", repo);
-            return;
+            return (false, "Neplatné GitHub repo. Zadejte vlastník/název.");
         }
 
         var current = CurrentVersion();
@@ -80,19 +105,19 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         if (release is null)
         {
             logger.LogWarning("Nepodařilo se načíst nejnovější release z {Repo} (404 nebo špatný token).", repo);
-            return;
+            return (false, "Nepodařilo se načíst release z GitHubu. Zkontrolujte token a repo.");
         }
 
         if (release.Version <= current)
         {
             logger.LogInformation("Aktuální verze {Current}, nejnovější {Latest} — nic ke stažení.", current, release.Version);
-            return;
+            return (true, $"Máte aktuální verzi {CurrentVersionText()} (nejnovější na GitHubu: {release.Version.Major}.{release.Version.Minor}.{release.Version.Build}).");
         }
 
         if (string.IsNullOrWhiteSpace(release.AssetUrl) || string.IsNullOrWhiteSpace(release.AssetName))
         {
             logger.LogWarning("Release {Tag} nemá zip balíček.", release.Tag);
-            return;
+            return (false, $"Release {release.Tag} nemá zip balíček.");
         }
 
         logger.LogInformation("Stahuji aktualizaci {Tag} ({Current} -> {Latest}).", release.Tag, current, release.Version);
@@ -101,44 +126,41 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         var zipPath = Path.Combine(work, release.AssetName);
         var extractPath = Path.Combine(work, "content");
 
-        try
+        await DownloadAsync(release.AssetUrl, token, zipPath, ct);
+        ZipFile.ExtractToDirectory(zipPath, extractPath, overwriteFiles: true);
+        var source = FindAppRoot(extractPath);
+        if (source is null)
         {
-            await DownloadAsync(release.AssetUrl, token, zipPath, ct);
-            ZipFile.ExtractToDirectory(zipPath, extractPath, overwriteFiles: true);
-            var source = FindAppRoot(extractPath);
-            if (source is null)
-            {
-                logger.LogWarning("V archivu chybí Tiskarny.exe.");
-                return;
-            }
-
-            var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var script = Path.Combine(installDir, "aktualizace.ps1");
-            if (!File.Exists(script))
-                script = Path.Combine(source, "aktualizace.ps1");
-            if (!File.Exists(script))
-            {
-                logger.LogWarning("Chybí aktualizace.ps1.");
-                return;
-            }
-
-            var args = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Zdroj \"{source}\" -Cil \"{installDir}\"";
-            var start = new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = args,
-                UseShellExecute = true,
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                WorkingDirectory = installDir
-            };
-            Process.Start(start);
-            logger.LogInformation("Spuštěna aktualizace na {Version}. Služba se brzy restartuje.", release.Version);
+            logger.LogWarning("V archivu chybí Tiskarny.exe.");
+            return (false, "V archivu chybí Tiskarny.exe.");
         }
-        finally
+
+        var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var script = Path.Combine(installDir, "aktualizace.ps1");
+        if (!File.Exists(script))
+            script = Path.Combine(source, "aktualizace.ps1");
+        if (!File.Exists(script))
         {
-            // Zip a rozbalení maže updater až po kopírování; tady necháme temp, systém ho uklidí.
+            logger.LogWarning("Chybí aktualizace.ps1.");
+            return (false, "Chybí aktualizace.ps1.");
         }
+
+        if (!OperatingSystem.IsWindows())
+            return (false, $"Je dostupná verze {release.Tag}, ale aktualizace běží jen na Windows Serveru.");
+
+        var args = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Zdroj \"{source}\" -Cil \"{installDir}\"";
+        var start = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = args,
+            UseShellExecute = true,
+            WindowStyle = ProcessWindowStyle.Hidden,
+            CreateNoWindow = true,
+            WorkingDirectory = installDir
+        };
+        Process.Start(start);
+        logger.LogInformation("Spuštěna aktualizace na {Version}. Služba se brzy restartuje.", release.Version);
+        return (true, $"Stahuje se {release.Tag}. Služba se za chvíli restartuje — obnovte stránku.");
     }
 
     private static async Task<ReleaseInfo?> FetchLatestAsync(string repo, string token, CancellationToken ct)

@@ -7,7 +7,7 @@ using Tiskarny.Services;
 
 namespace Tiskarny.Pages;
 
-public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mailer, AppPaths paths) : PageModel
+public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mailer, AppPaths paths, UpdateChecker updates) : PageModel
 {
     public AppPaths Paths { get; } = paths;
     public string AppVersion { get; private set; } = UpdateChecker.CurrentVersionText();
@@ -50,6 +50,25 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         await db.SaveChangesAsync(ct);
         var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Tohle je zkušební zpráva ze sledování tiskáren.", MailPolicy.CategoryWarning);
         var result = await mailer.SendAsync([sample], settings, ct, ignoreSendWindow: true);
+        if (result.Ok)
+            TempData["Ok"] = result.Detail;
+        else
+            TempData["Chyba"] = result.Detail;
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostZkontrolovatAktualizaciAsync(CancellationToken ct)
+    {
+        if (!TryApply(out var error))
+        {
+            ModelState.AddModelError(string.Empty, error);
+            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
+            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+            return Page();
+        }
+
+        await db.SaveChangesAsync(ct);
+        var result = await updates.CheckNowAsync(manual: true, ct);
         if (result.Ok)
             TempData["Ok"] = result.Detail;
         else
