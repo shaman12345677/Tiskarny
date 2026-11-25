@@ -9,7 +9,7 @@ namespace Tiskarny.Services;
 
 public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChecker> logger) : BackgroundService
 {
-    private static readonly TimeSpan StartupDelay = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
     private static readonly HttpClient Http = CreateClient();
 
@@ -55,21 +55,37 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         using var scope = scopes.CreateScope();
         var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
         if (settings.Get(SettingKeys.UpdateEnabled, "1") != "1")
+        {
+            logger.LogInformation("Automatické aktualizace jsou vypnuté.");
             return;
+        }
 
         var token = settings.Get(SettingKeys.UpdateToken);
         var repo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny").Trim();
-        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(repo) || !repo.Contains('/'))
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            logger.LogWarning("Aktualizace přeskočena: v Nastavení chybí GitHub token.");
             return;
+        }
+
+        if (string.IsNullOrWhiteSpace(repo) || !repo.Contains('/'))
+        {
+            logger.LogWarning("Aktualizace přeskočena: neplatné GitHub repo ({Repo}).", repo);
+            return;
+        }
 
         var current = CurrentVersion();
+        logger.LogInformation("Kontrola aktualizací pro {Repo}, nainstalováno {Current}.", repo, current);
         var release = await FetchLatestAsync(repo, token, ct);
         if (release is null)
+        {
+            logger.LogWarning("Nepodařilo se načíst nejnovější release z {Repo} (404 nebo špatný token).", repo);
             return;
+        }
 
         if (release.Version <= current)
         {
-            logger.LogDebug("Aktuální verze {Current}, nejnovější {Latest}.", current, release.Version);
+            logger.LogInformation("Aktuální verze {Current}, nejnovější {Latest} — nic ke stažení.", current, release.Version);
             return;
         }
 
