@@ -1,0 +1,16 @@
+@page "/prihlaseni"
+@model PrihlaseniModel
+@{
+    ViewData["Title"] = "Přihlášení";
+    Layout = "_LayoutAuth";
+}
+<h1>Přihlášení</h1>
+<p class="lead">Přehled tiskáren je jen pro správce tohoto serveru.</p>
+<form method="post" class="fields">
+    <div asp-validation-summary="ModelOnly" class="validation"></div>
+    <label>
+        Heslo
+        <input asp-for="Password" type="password" autocomplete="current-password" autofocus>
+    </label>
+    <button type="submit">Vstoupit</button>
+</form>

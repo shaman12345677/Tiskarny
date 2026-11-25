@@ -1,0 +1,94 @@
+@page "/pridat"
+@model PridatModel
+@{
+    ViewData["Title"] = "Přidat tiskárnu";
+}
+<section class="panel">
+    <h2>Přidat tiskárnu</h2>
+    <p class="hint">Na tiskárně musí být zapnuté SNMP (nejčastěji community <code>public</code>) a server na ni musí dosáhnout na UDP port 161.</p>
+    <form method="post" class="fields" data-busy>
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <label>
+            Adresa
+            <input asp-for="Input.Host" placeholder="192.168.1.45 nebo nazev-tiskarny" autocomplete="off">
+            <span asp-validation-for="Input.Host" class="validation"></span>
+        </label>
+        <div class="row-2">
+            <label>
+                Název
+                <span>Když ho necháte prázdný, doplní se z tiskárny.</span>
+                <input asp-for="Input.Name" autocomplete="off">
+            </label>
+            <label>
+                Umístění
+                <input asp-for="Input.Location" placeholder="2. patro, účtárna" autocomplete="off">
+            </label>
+        </div>
+        <label>
+            SNMP community
+            <input asp-for="Input.Community" autocomplete="off">
+            <span asp-validation-for="Input.Community" class="validation"></span>
+        </label>
+        <details class="advanced">
+            <summary>Rozšířené</summary>
+            <div class="row-2" style="margin-top:.7rem">
+                <label>
+                    Port
+                    <input asp-for="Input.Port" type="number" min="1" max="65535">
+                </label>
+                <label>
+                    Verze SNMP
+                    <select asp-for="Input.SnmpVersion">
+                        <option value="0">Automaticky</option>
+                        <option value="2">SNMPv2c</option>
+                        <option value="1">SNMPv1</option>
+                    </select>
+                </label>
+            </div>
+        </details>
+        <div class="actions">
+            <button type="submit" asp-page-handler="Overit" data-label="Ověřuji…" class="secondary">Ověřit připojení</button>
+            <button type="submit" asp-page-handler="Ulozit" data-label="Ukládám…">Uložit a zkontrolovat</button>
+        </div>
+    </form>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.PreviewError))
+{
+    <section class="panel">
+        <h3>Připojení se nepovedlo</h3>
+        <p>@Model.PreviewError</p>
+        <p class="hint">Tiskárnu můžete uložit i tak. Kontrola se bude opakovat.</p>
+    </section>
+}
+else if (Model.Preview is not null && Model.PreviewView is not null)
+{
+    <section class="panel">
+        <div class="split">
+            <h3>@(Model.Preview.Model ?? "Tiskárna odpověděla")</h3>
+            <partial name="_Badge" model="Model.PreviewView.Status" />
+        </div>
+        <p>@Model.PreviewView.Message</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Preview.ReportedName))
+        {
+            <p class="meta">Název z tiskárny: @Model.Preview.ReportedName</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Preview.Serial))
+        {
+            <p class="meta">Sériové číslo: @Model.Preview.Serial</p>
+        }
+        @if (Model.Preview.PageCount is int pages)
+        {
+            <p class="meta">Počet stran: @pages.ToString("N0", Cas.Cs)</p>
+        }
+        @if (Model.Preview.Supplies.Count > 0)
+        {
+            <ul>
+                @foreach (var supply in Model.Preview.Supplies)
+                {
+                    <li>@supply.Name — @(supply.Percent is int percent ? $"{percent} %" : "hladina neznámá")</li>
+                }
+            </ul>
+        }
+    </section>
+}

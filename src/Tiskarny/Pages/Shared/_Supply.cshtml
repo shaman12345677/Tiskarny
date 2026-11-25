@@ -1,0 +1,15 @@
+@model Supply
+@inject SettingsStore Nastaveni
+@{
+    var thresholds = Nastaveni.Thresholds();
+    var band = SupplyBand.Of(new SupplySnapshot("x", Model.Name, Model.Kind, Model.Percent), thresholds);
+    var width = Model.Percent ?? 100;
+    var label = Model.Percent is int percent ? $"{percent} %" : "neznámá";
+    var detail = Model.Level is int level && Model.MaxCapacity is int max ? $"{level} / {max}" : "Hladina neznámá";
+}
+<div class="supply" title="@detail">
+    <span class="swatch @Model.Color" aria-hidden="true"></span>
+    <span class="supply-name">@Model.Name</span>
+    <span class="bar @band" aria-hidden="true"><span style="width:@(width)%"></span></span>
+    <span class="pct">@label</span>
+</div>

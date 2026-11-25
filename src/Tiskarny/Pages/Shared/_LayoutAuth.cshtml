@@ -1,0 +1,21 @@
+@{
+    var title = ViewData["Title"] as string ?? "Tiskárny";
+}
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>@title · Tiskárny</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css">
+</head>
+<body>
+    <div class="auth">
+        <section class="panel auth-card">
+            @RenderBody()
+        </section>
+    </div>
+</body>
+</html>

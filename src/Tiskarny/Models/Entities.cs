@@ -1,0 +1,61 @@
+namespace Tiskarny.Models;
+
+public sealed class Printer
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public bool HasCustomName { get; set; }
+    public string Host { get; set; } = "";
+    public string? Location { get; set; }
+    public string Community { get; set; } = "public";
+    public int Port { get; set; } = 161;
+    /// <summary>0 = automaticky, 1 = SNMPv1, 2 = SNMPv2c.</summary>
+    public int SnmpVersion { get; set; }
+    public int LastSnmpVersion { get; set; }
+    public bool Enabled { get; set; } = true;
+    public bool Online { get; set; }
+    public string Status { get; set; } = "unknown";
+    public string Message { get; set; } = "Zatím nezkontrolováno.";
+    public string? Model { get; set; }
+    public string? Serial { get; set; }
+    public string? Display { get; set; }
+    public int? PageCount { get; set; }
+    public string ProblemState { get; set; } = "";
+    public DateTime? LastPollUtc { get; set; }
+    public DateTime? LastSuccessUtc { get; set; }
+    public DateTime CreatedUtc { get; set; }
+
+    public List<Supply> Supplies { get; set; } = [];
+    public List<PrinterAlert> Alerts { get; set; } = [];
+}
+
+public sealed class Supply
+{
+    public Guid Id { get; set; }
+    public Guid PrinterId { get; set; }
+    public string SnmpIndex { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Kind { get; set; } = "other";
+    public string Color { get; set; } = "other";
+    public int? Level { get; set; }
+    public int? MaxCapacity { get; set; }
+    public int? Percent { get; set; }
+    public Printer? Printer { get; set; }
+}
+
+public sealed class PrinterAlert
+{
+    public Guid Id { get; set; }
+    public Guid PrinterId { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public string Severity { get; set; } = "info";
+    public string Message { get; set; } = "";
+    public bool IsRead { get; set; }
+    public Printer? Printer { get; set; }
+}
+
+public sealed class Setting
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}

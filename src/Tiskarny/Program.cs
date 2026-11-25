@@ -1,0 +1,127 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using Tiskarny.Data;
+using Tiskarny.Logging;
+using Tiskarny.Services;
+using Tiskarny.Snmp;
+
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+
+builder.Host.UseWindowsService(options => options.ServiceName = "Tiskarny");
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MinRequestBodyDataRate = null;
+    options.Limits.MinResponseDataRate = null;
+});
+
+var paths = DataPaths.Resolve(builder.Configuration["DataDir"]);
+try
+{
+    foreach (var file in Directory.EnumerateFiles(paths.LogDirectory, "tiskarny-*.log"))
+    {
+        if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-14))
+            File.Delete(file);
+    }
+}
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+{
+}
+
+builder.Logging.AddProvider(new DailyFileLoggerProvider(paths.LogDirectory));
+builder.Services.AddSingleton(paths);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(paths.DataDirectory, "keys")))
+    .SetApplicationName("Tiskarny");
+builder.Services.AddDbContext<AppDb>(options =>
+    options.UseSqlite($"Data Source={paths.DatabasePath};Cache=Shared;Default Timeout=10"));
+builder.Services.AddScoped<SettingsStore>();
+builder.Services.AddSingleton<SetupState>();
+builder.Services.AddSingleton<SnmpProbe>();
+builder.Services.AddSingleton<NetworkScanner>();
+builder.Services.AddSingleton<MonitoringService>();
+builder.Services.AddScoped<Mailer>();
+builder.Services.AddHostedService<PrinterPoller>();
+builder.Services.AddHostedService<UpdateChecker>();
+builder.Services.AddMemoryCache();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/prihlaseni";
+        options.AccessDeniedPath = "/prihlaseni";
+        options.Cookie.Name = "tiskarny";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+builder.Services.AddRazorPages();
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    db.Database.EnsureCreated();
+    db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+    DbSeeder.Seed(db);
+}
+
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler("/chyba");
+
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.OnStarting(() =>
+    {
+        if (ctx.Response.ContentType?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true)
+            ctx.Response.Headers.CacheControl = "no-store";
+        return Task.CompletedTask;
+    });
+    await next();
+});
+app.UseStaticFiles();
+app.UseAuthentication();
+app.Use(async (ctx, next) =>
+{
+    if (IsOpen(ctx.Request.Path))
+    {
+        await next();
+        return;
+    }
+
+    var setup = ctx.RequestServices.GetRequiredService<SetupState>();
+    var db = ctx.RequestServices.GetRequiredService<AppDb>();
+    if (!await setup.IsConfiguredAsync(db, ctx.RequestAborted))
+    {
+        ctx.Response.Redirect("/prvni-spusteni");
+        return;
+    }
+
+    await next();
+});
+app.UseAuthorization();
+app.UseAntiforgery();
+app.MapRazorPages();
+app.Run();
+
+static bool IsOpen(PathString path) =>
+    path.StartsWithSegments("/prvni-spusteni")
+    || path.StartsWithSegments("/css")
+    || path.StartsWithSegments("/favicon.svg")
+    || path.StartsWithSegments("/chyba");

@@ -1,0 +1,227 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text.Json;
+using Tiskarny.Data;
+
+namespace Tiskarny.Services;
+
+public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChecker> logger) : BackgroundService
+{
+    private static readonly TimeSpan StartupDelay = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
+    private static readonly HttpClient Http = CreateClient();
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(StartupDelay, stoppingToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await CheckOnceAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Kontrola aktualizace selhala.");
+            }
+
+            try
+            {
+                await Task.Delay(Interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task CheckOnceAsync(CancellationToken ct)
+    {
+        using var scope = scopes.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
+        if (settings.Get(SettingKeys.UpdateEnabled, "1") != "1")
+            return;
+
+        var token = settings.Get(SettingKeys.UpdateToken);
+        var repo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny").Trim();
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(repo) || !repo.Contains('/'))
+            return;
+
+        var current = CurrentVersion();
+        var release = await FetchLatestAsync(repo, token, ct);
+        if (release is null)
+            return;
+
+        if (release.Version <= current)
+        {
+            logger.LogDebug("Aktuální verze {Current}, nejnovější {Latest}.", current, release.Version);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(release.AssetUrl) || string.IsNullOrWhiteSpace(release.AssetName))
+        {
+            logger.LogWarning("Release {Tag} nemá zip balíček.", release.Tag);
+            return;
+        }
+
+        logger.LogInformation("Stahuji aktualizaci {Tag} ({Current} -> {Latest}).", release.Tag, current, release.Version);
+        var work = Path.Combine(Path.GetTempPath(), "Tiskarny-update-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(work);
+        var zipPath = Path.Combine(work, release.AssetName);
+        var extractPath = Path.Combine(work, "content");
+
+        try
+        {
+            await DownloadAsync(release.AssetUrl, token, zipPath, ct);
+            ZipFile.ExtractToDirectory(zipPath, extractPath, overwriteFiles: true);
+            var source = FindAppRoot(extractPath);
+            if (source is null)
+            {
+                logger.LogWarning("V archivu chybí Tiskarny.exe.");
+                return;
+            }
+
+            var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var script = Path.Combine(installDir, "aktualizace.ps1");
+            if (!File.Exists(script))
+                script = Path.Combine(source, "aktualizace.ps1");
+            if (!File.Exists(script))
+            {
+                logger.LogWarning("Chybí aktualizace.ps1.");
+                return;
+            }
+
+            var args = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Zdroj \"{source}\" -Cil \"{installDir}\"";
+            var start = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = args,
+                UseShellExecute = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                WorkingDirectory = installDir
+            };
+            Process.Start(start);
+            logger.LogInformation("Spuštěna aktualizace na {Version}. Služba se brzy restartuje.", release.Version);
+        }
+        finally
+        {
+            // Zip a rozbalení maže updater až po kopírování; tady necháme temp, systém ho uklidí.
+        }
+    }
+
+    private static async Task<ReleaseInfo?> FetchLatestAsync(string repo, string token, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        using var response = await Http.SendAsync(request, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        var root = doc.RootElement;
+        var tag = root.GetProperty("tag_name").GetString() ?? "";
+        var version = ParseVersion(tag);
+        if (version is null)
+            return null;
+
+        string? assetUrl = null;
+        string? assetName = null;
+        if (root.TryGetProperty("assets", out var assets))
+        {
+            foreach (var asset in assets.EnumerateArray())
+            {
+                var name = asset.GetProperty("name").GetString() ?? "";
+                if (!name.EndsWith("-win-x64.zip", StringComparison.OrdinalIgnoreCase) &&
+                    !name.EndsWith("win-x64.zip", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                assetName = name;
+                assetUrl = asset.GetProperty("url").GetString();
+                break;
+            }
+        }
+
+        return new ReleaseInfo(tag, version, assetUrl, assetName);
+    }
+
+    private static async Task DownloadAsync(string apiAssetUrl, string token, string targetPath, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, apiAssetUrl);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Accept.ParseAdd("application/octet-stream");
+        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+        await using var input = await response.Content.ReadAsStreamAsync(ct);
+        await using var output = File.Create(targetPath);
+        await input.CopyToAsync(output, ct);
+    }
+
+    private static string? FindAppRoot(string extractPath)
+    {
+        if (File.Exists(Path.Combine(extractPath, "Tiskarny.exe")))
+            return extractPath;
+        foreach (var dir in Directory.EnumerateDirectories(extractPath))
+        {
+            if (File.Exists(Path.Combine(dir, "Tiskarny.exe")))
+                return dir;
+        }
+
+        return null;
+    }
+
+    public static Version CurrentVersion()
+    {
+        var informational = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(informational))
+        {
+            var clean = informational.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
+            if (Version.TryParse(clean, out var fromInfo))
+                return fromInfo;
+        }
+
+        return Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
+    }
+
+    public static string CurrentVersionText()
+    {
+        var v = CurrentVersion();
+        return $"{v.Major}.{v.Minor}.{v.Build}";
+    }
+
+    private static Version? ParseVersion(string tag)
+    {
+        var text = tag.Trim();
+        if (text.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            text = text[1..];
+        return Version.TryParse(text, out var version) ? version : null;
+    }
+
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Tiskarny-Updater");
+        client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+        return client;
+    }
+
+    private sealed record ReleaseInfo(string Tag, Version Version, string? AssetUrl, string? AssetName);
+}

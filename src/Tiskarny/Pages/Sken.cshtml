@@ -1,0 +1,97 @@
+@page "/sken"
+@model SkenModel
+@{
+    ViewData["Title"] = "Hledat tiskárny";
+}
+<section class="panel">
+    <h2>Hledat tiskárny v síti</h2>
+    <p class="hint">Server se zeptá adres na SNMP. Odpověď musí přijít do necelé sekundy, takže tiskárny jen se SNMPv1 nebo s jiným community se sem nedostanou — ty přidejte ručně. Nejvýš 1024 adres, tedy síť /22.</p>
+    @if (Model.Suggestions.Count > 0)
+    {
+        <p class="hint">Sítě viditelné z tohoto serveru. Kliknutí jen doplní adresu, hledání spustíte tlačítkem.</p>
+        <div class="chips">
+            @foreach (var site in Model.Suggestions)
+            {
+                <button type="button" data-range="@site">@site</button>
+            }
+        </div>
+    }
+    <form id="hledani" method="post" asp-page-handler="Hledat" class="fields" data-busy>
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <label>
+            Síť nebo adresy
+            <textarea asp-for="Input.Range" placeholder="192.168.1.0/24"></textarea>
+        </label>
+        <div class="row-2">
+            <label>
+                SNMP community
+                <input asp-for="Input.Community">
+            </label>
+            <label>
+                Port
+                <input asp-for="Input.Port" type="number" min="1" max="65535">
+            </label>
+        </div>
+        <button type="submit" data-label="Hledám tiskárny…">Hledat</button>
+    </form>
+    <script>
+        document.querySelectorAll("[data-range]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const area = document.querySelector("textarea[name='Input.Range']");
+                if (area) area.value = button.getAttribute("data-range") || "";
+            });
+        });
+    </script>
+</section>
+
+@if (Model.Hits is not null)
+{
+    <section class="panel">
+        <div class="split">
+            <h2>Nalezeno: @Model.Hits.Count</h2>
+            @if (Model.Hits.Any(h => !h.AlreadyAdded))
+            {
+                <form method="post" asp-page-handler="PridatVse">
+                    <input type="hidden" name="scanId" value="@Model.ScanId">
+                    <button type="submit">Přidat všechny nové</button>
+                </form>
+            }
+        </div>
+        @if (Model.Hits.Count == 0)
+        {
+            <p>Na zadaných adresách se nenašla žádná tiskárna se SNMPv2c. Zkontrolujte community, VLAN a jestli je SNMP na tiskárnách zapnuté.</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr><th>Adresa</th><th>Název</th><th>Model</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var hit in Model.Hits)
+                    {
+                        <tr>
+                            <td>@hit.Host</td>
+                            <td>@(hit.Name ?? "—")</td>
+                            <td>@(hit.Model ?? "—")</td>
+                            <td>
+                                @if (hit.AlreadyAdded)
+                                {
+                                    <span class="quiet">Už je v seznamu</span>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="Pridat">
+                                        <input type="hidden" name="scanId" value="@Model.ScanId">
+                                        <input type="hidden" name="host" value="@hit.Host">
+                                        <button class="secondary" type="submit">Přidat</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}

@@ -1,0 +1,42 @@
+@page "/udalosti"
+@model UdalostiModel
+@{
+    ViewData["Title"] = "Události";
+}
+@section Head {
+    <meta http-equiv="refresh" content="60">
+}
+<section class="panel">
+    <div class="split">
+        <h2>Události</h2>
+        @if (Model.Items.Any(a => !a.IsRead))
+        {
+            <form method="post" asp-page-handler="Prectene">
+                <button class="secondary" type="submit">Označit jako přečtené</button>
+            </form>
+        }
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <p class="hint">Zatím nic. Událost vznikne, když tiskárna přestane odpovídat, nahlásí chybu, nebo toner klesne pod nastavenou mez.</p>
+    }
+    else
+    {
+        @foreach (var alert in Model.Items)
+        {
+            <div class="event @(alert.IsRead ? "" : "unread")">
+                <span class="quiet">@Cas.Format(alert.CreatedUtc)</span>
+                <strong class="sev-@alert.Severity">@UdalostiModel.Severity(alert.Severity)</strong>
+                <span>
+                    @if (alert.Printer is not null)
+                    {
+                        <a asp-page="/Tiskarna" asp-route-id="@alert.PrinterId">@alert.Printer.Name</a>
+                        <text> · </text>
+                    }
+                    @alert.Message
+                </span>
+            </div>
+        }
+        <p class="hint">Zobrazeno je posledních @Model.Items.Count událostí.</p>
+    }
+</section>

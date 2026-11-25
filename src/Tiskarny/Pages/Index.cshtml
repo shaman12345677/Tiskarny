@@ -1,0 +1,91 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = "Přehled";
+}
+@section Head {
+    <meta http-equiv="refresh" content="30">
+}
+
+@if (Model.Printers.Count == 0)
+{
+    <section class="panel empty">
+        <h2>Zatím tu není žádná tiskárna</h2>
+        <p class="lead">Přidejte adresu ručně, nebo nechte server projít síť a najít tiskárny, které odpovídají na SNMP.</p>
+        <div class="actions" style="justify-content:center">
+            <a class="button" asp-page="/Pridat">Přidat tiskárnu</a>
+            <a class="button secondary" asp-page="/Sken">Prohledat síť</a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="summary">
+        <article><strong>@Model.Printers.Count</strong><span>tiskáren</span></article>
+        <article class="err"><strong>@Model.Errors</strong><span>s chybou</span></article>
+        <article class="warn"><strong>@Model.Warnings</strong><span>varování</span></article>
+        <article class="off"><strong>@Model.Offline</strong><span>nedostupných</span></article>
+    </section>
+    <div class="toolbar">
+        <p>Automatická kontrola @Model.IntervalText.@(Model.Paused > 0 ? $" Pozastaveno: {Model.Paused}." : "")</p>
+        <div class="actions">
+            <a class="button" asp-page="/Pridat">Přidat tiskárnu</a>
+            <a class="button secondary" asp-page="/Sken">Prohledat síť</a>
+        </div>
+    </div>
+    <div class="grid">
+        @foreach (var printer in Model.Printers)
+        {
+            var badge = printer.Enabled ? printer.Status : "disabled";
+            <article class="card">
+                <header>
+                    <h2><a asp-page="/Tiskarna" asp-route-id="@printer.Id">@printer.Name</a></h2>
+                    <partial name="_Badge" model="badge" />
+                </header>
+                <p class="meta">
+                    @printer.Host
+                    @if (!string.IsNullOrWhiteSpace(printer.Location))
+                    {
+                        <text> · @printer.Location</text>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(printer.Model))
+                    {
+                        <text> · @printer.Model</text>
+                    }
+                </p>
+                <p class="message">@printer.Message</p>
+                @if (!string.IsNullOrWhiteSpace(printer.Display))
+                {
+                    <p class="display">@printer.Display</p>
+                }
+                @{
+                    var supplies = Stav.MainSupplies(printer.Supplies).ToList();
+                }
+                @if (supplies.Count > 0)
+                {
+                    <div class="supplies">
+                        @foreach (var supply in supplies)
+                        {
+                            <partial name="_Supply" model="supply" />
+                        }
+                    </div>
+                }
+                <footer>
+                    <p class="quiet">
+                        @(printer.LastPollUtc is DateTime poll ? Cas.Pred(poll) : "zatím nezkontrolováno")
+                        @if (printer.PageCount is int pages)
+                        {
+                            <text> · @pages.ToString("N0", Cas.Cs) stran</text>
+                        }
+                    </p>
+                    @if (printer.Enabled)
+                    {
+                        <form method="post" asp-page-handler="Obnovit" asp-route-id="@printer.Id" data-busy>
+                            <button class="linkish" type="submit" data-label="Kontroluji…">Obnovit</button>
+                        </form>
+                    }
+                </footer>
+            </article>
+        }
+    </div>
+}

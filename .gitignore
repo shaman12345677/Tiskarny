@@ -1,0 +1,10 @@
+bin/
+obj/
+publish/
+dist/
+.vs/
+*.user
+.DS_Store
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,144 @@
+@page "/tiskarna/{id:guid}"
+@model TiskarnaModel
+@{
+    ViewData["Title"] = Model.Item.Name;
+    var badge = Model.Item.Enabled ? Model.Item.Status : "disabled";
+}
+<section class="panel">
+    <div class="split">
+        <div>
+            <h2>@Model.Item.Name</h2>
+            <p class="meta">
+                @Model.Item.Host
+                @if (!string.IsNullOrWhiteSpace(Model.Item.Location))
+                {
+                    <text> · @Model.Item.Location</text>
+                }
+            </p>
+        </div>
+        <partial name="_Badge" model="badge" />
+    </div>
+    <p>@Model.Item.Message</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Item.Display))
+    {
+        <p class="display">@Model.Item.Display</p>
+    }
+    @{
+        var facts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Model.Item.Model))
+            facts.Add(Model.Item.Model);
+        if (!string.IsNullOrWhiteSpace(Model.Item.Serial))
+            facts.Add("SN " + Model.Item.Serial);
+        if (Model.Item.PageCount is int pages)
+            facts.Add(pages.ToString("N0", Cas.Cs) + " stran");
+        if (Model.Item.LastPollUtc is DateTime poll)
+            facts.Add("kontrola " + Cas.Pred(poll));
+    }
+    @if (facts.Count > 0)
+    {
+        <p class="meta">@string.Join(" · ", facts)</p>
+    }
+    @if (Model.Item.Enabled)
+    {
+        <form method="post" asp-page-handler="Obnovit" data-busy>
+            <button type="submit" data-label="Kontroluji…">Zkontrolovat teď</button>
+        </form>
+    }
+</section>
+
+@if (Model.Item.Supplies.Count > 0)
+{
+    <section class="panel">
+        <h3>Toner a spotřební materiál</h3>
+        <p class="hint">Poslední známé hodnoty. Když tiskárna neodpovídá, zůstávají z poslední úspěšné kontroly.</p>
+        <div class="supplies">
+            @foreach (var supply in Stav.Order(Model.Item.Supplies))
+            {
+                <partial name="_Supply" model="supply" />
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Recent.Count > 0)
+{
+    <section class="panel">
+        <h3>Poslední události</h3>
+        @foreach (var alert in Model.Recent)
+        {
+            <div class="event">
+                <span class="quiet">@Cas.Format(alert.CreatedUtc)</span>
+                <strong class="sev-@alert.Severity">@Severity(alert.Severity)</strong>
+                <span>@alert.Message</span>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    <h3>Údaje</h3>
+    <form method="post" asp-page-handler="Ulozit" class="fields">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div class="row-2">
+            <label>
+                Název
+                <input asp-for="Input.Name">
+            </label>
+            <label>
+                Umístění
+                <input asp-for="Input.Location">
+            </label>
+        </div>
+        <label>
+            Adresa
+            <input asp-for="Input.Host">
+            <span asp-validation-for="Input.Host" class="validation"></span>
+        </label>
+        <label>
+            SNMP community
+            <input asp-for="Input.Community">
+        </label>
+        <div class="row-2">
+            <label>
+                Port
+                <input asp-for="Input.Port" type="number" min="1" max="65535">
+            </label>
+            <label>
+                Verze SNMP
+                <select asp-for="Input.SnmpVersion">
+                    <option value="0">Automaticky</option>
+                    <option value="2">SNMPv2c</option>
+                    <option value="1">SNMPv1</option>
+                </select>
+            </label>
+        </div>
+        <label class="check">
+            <input asp-for="Input.Enabled">
+            Kontrolovat tuto tiskárnu
+        </label>
+        <div class="actions">
+            <button type="submit">Uložit změny</button>
+            <a class="button secondary" asp-page="/Index">Zpět na přehled</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h3>Smazat</h3>
+    <form method="post" asp-page-handler="Smazat" class="fields">
+        <label class="check">
+            <input type="checkbox" name="potvrdit" value="ano" required>
+            Opravdu smazat tuto tiskárnu i její historii
+        </label>
+        <button class="danger" type="submit">Smazat tiskárnu</button>
+    </form>
+</section>
+
+@functions {
+    private string Severity(string severity) => severity switch
+    {
+        "critical" => "Kritické",
+        "warning" => "Varování",
+        _ => "Informace"
+    };
+}

@@ -1,0 +1,81 @@
+@inject AppDb Db
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    var unread = Db.Alerts.Count(a => !a.IsRead && (a.Severity == "warning" || a.Severity == "critical"));
+    var title = ViewData["Title"] as string ?? "Tiskárny";
+}
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>@title · Tiskárny</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css">
+    @RenderSection("Head", required: false)
+</head>
+<body>
+    <div class="wrap">
+        <header class="top">
+            <a class="brand" href="/">
+                <span class="logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+                        <path d="M7 13h18v8a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3v-8Z" fill="#f7f3ea"/>
+                        <path d="M10 8h12v6H10V8Z" fill="#d7efe8"/>
+                        <circle cx="12" cy="26" r="1.4" fill="#222"/>
+                        <circle cx="16" cy="26" r="1.4" fill="#00a3c4"/>
+                        <circle cx="20" cy="26" r="1.4" fill="#d1006f"/>
+                    </svg>
+                </span>
+                <span>
+                    <strong>Tiskárny</strong>
+                    <small>stav, chyby, tonery</small>
+                </span>
+            </a>
+            <nav>
+                <a asp-page="/Index" aria-current="@(path == "/" ? "page" : null)">Přehled</a>
+                <a asp-page="/Udalosti" aria-current="@(path.StartsWith("/udalosti") ? "page" : null)">
+                    Události
+                    @if (unread > 0)
+                    {
+                        <span class="count">@unread</span>
+                    }
+                </a>
+                <a asp-page="/Sken" aria-current="@(path.StartsWith("/sken") ? "page" : null)">Hledat</a>
+                <a asp-page="/Nastaveni" aria-current="@(path.StartsWith("/nastaveni") ? "page" : null)">Nastavení</a>
+            </nav>
+            <form class="logout" method="post" asp-page="/Odhlaseni">
+                <button type="submit">Odhlásit</button>
+            </form>
+        </header>
+        @if (TempData["Ok"] is string ok)
+        {
+            <p class="flash" role="status">@ok</p>
+        }
+        @if (TempData["Chyba"] is string chyba)
+        {
+            <p class="flash err" role="alert">@chyba</p>
+        }
+        <main>
+            @RenderBody()
+        </main>
+        <p class="foot">© 2026 Tomáš Samek · Sledování tiskáren @Tiskarny.Services.UpdateChecker.CurrentVersionText()</p>
+    </div>
+    <script>
+        document.querySelectorAll("form[data-busy]").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                const button = event.submitter instanceof HTMLButtonElement
+                    ? event.submitter
+                    : form.querySelector("button[type=submit]");
+                if (!button) return;
+                const label = button.getAttribute("data-label");
+                setTimeout(() => {
+                    button.disabled = true;
+                    if (label) button.textContent = label;
+                }, 0);
+            });
+        });
+    </script>
+</body>
+</html>

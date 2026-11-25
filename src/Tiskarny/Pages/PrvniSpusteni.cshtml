@@ -1,0 +1,21 @@
+@page "/prvni-spusteni"
+@model PrvniSpusteniModel
+@{
+    ViewData["Title"] = "První spuštění";
+    Layout = "_LayoutAuth";
+}
+<h1>Sledování tiskáren</h1>
+<p class="lead">Nastavte heslo správce. Aplikace pak z tohoto serveru čte přes SNMP stav tiskáren, chyby a hladinu toneru.</p>
+<form method="post" class="fields">
+    <div asp-validation-summary="ModelOnly" class="validation"></div>
+    <label>
+        Heslo
+        <span>Aspoň 8 znaků.</span>
+        <input asp-for="Password" type="password" autocomplete="new-password" autofocus>
+    </label>
+    <label>
+        Heslo znovu
+        <input asp-for="Confirm" type="password" autocomplete="new-password">
+    </label>
+    <button type="submit">Začít</button>
+</form>

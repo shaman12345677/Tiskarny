@@ -1,0 +1,128 @@
+@page "/nastaveni"
+@model NastaveniModel
+@{
+    ViewData["Title"] = "Nastavení";
+}
+<section class="panel">
+    <h2>Kontrola a upozornění</h2>
+    <form method="post" asp-page-handler="Ulozit" class="fields">
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+        <div class="row-2">
+            <label>
+                Interval kontroly (sekundy)
+                <span>15 až 3600. Výchozí je minuta.</span>
+                <input asp-for="Input.IntervalSeconds" type="number" min="15" max="3600">
+            </label>
+            <label>
+                Veřejná adresa
+                <span>Odkaz v e-mailu, například http://server:5080</span>
+                <input asp-for="Input.PublicUrl">
+            </label>
+        </div>
+        <div class="row-2">
+            <label>
+                Varování toneru (%)
+                <span>Hlášení, když hladina klesne na tuto mez nebo níž.</span>
+                <input asp-for="Input.WarningPercent" type="number" min="2" max="50">
+            </label>
+            <label>
+                Kritický toner (%)
+                <input asp-for="Input.CriticalPercent" type="number" min="1" max="49">
+            </label>
+        </div>
+        <h3>E-mail</h3>
+        <p class="hint">Nechte server prázdný, pokud chcete hlídat stav jen na této stránce. Heslo k SMTP se ukládá do databáze na tomto počítači.</p>
+        <div class="row-2">
+            <label>
+                SMTP server
+                <input asp-for="Input.SmtpHost" placeholder="smtp.firma.cz" autocomplete="off">
+            </label>
+            <label>
+                Port
+                <input asp-for="Input.SmtpPort" type="number" min="1" max="65535">
+            </label>
+        </div>
+        <label>
+            Zabezpečení
+            <select asp-for="Input.SmtpSecurity">
+                <option value="auto">Automaticky</option>
+                <option value="starttls">STARTTLS</option>
+                <option value="ssl">SSL</option>
+                <option value="none">Žádné</option>
+            </select>
+        </label>
+        <div class="row-2">
+            <label>
+                Uživatel
+                <input asp-for="Input.SmtpUser" autocomplete="off">
+            </label>
+            <label>
+                Heslo
+                <span>Prázdné pole ponechá uložené heslo.</span>
+                <input asp-for="Input.SmtpPassword" type="password" autocomplete="new-password">
+            </label>
+        </div>
+        <div class="row-2">
+            <label>
+                Odesílatel
+                <input asp-for="Input.SmtpFrom" placeholder="tiskarny@firma.cz">
+            </label>
+            <label>
+                Příjemci
+                <span>Více adres oddělte čárkou.</span>
+                <input asp-for="Input.SmtpTo" placeholder="it@firma.cz">
+            </label>
+        </div>
+        <h3>Aktualizace</h3>
+        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Repo musí být soukromé na GitHubu; potřebujete Personal Access Token s právem číst Contents a Releases.</p>
+        <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>
+        <label class="check">
+            <input asp-for="Input.UpdateEnabled" type="checkbox">
+            Automaticky stahovat a instalovat aktualizace
+        </label>
+        <div class="row-2">
+            <label>
+                GitHub repo
+                <span>tvar vlastník/název</span>
+                <input asp-for="Input.UpdateRepo" placeholder="shaman12345677/Tiskarny" autocomplete="off">
+            </label>
+            <label>
+                GitHub token
+                <span>Prázdné pole ponechá uložený token.</span>
+                <input asp-for="Input.UpdateToken" type="password" autocomplete="new-password">
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit">Uložit nastavení</button>
+            <button class="secondary" type="submit" asp-page-handler="ZkusitEmail" data-label="Odesílám…">Poslat zkušební e-mail</button>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Heslo správce</h2>
+    <form method="post" asp-page-handler="Heslo" class="fields">
+        <label>
+            Současné heslo
+            <input asp-for="Password.Current" type="password" autocomplete="current-password">
+        </label>
+        <div class="row-2">
+            <label>
+                Nové heslo
+                <input asp-for="Password.Next" type="password" autocomplete="new-password">
+            </label>
+            <label>
+                Nové heslo znovu
+                <input asp-for="Password.Confirm" type="password" autocomplete="new-password">
+            </label>
+        </div>
+        <button type="submit">Změnit heslo</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Kam se ukládají data</h2>
+    <p>Databáze, heslo, SNMP community a případné heslo k poště jsou v</p>
+    <p class="display">@Model.Paths.DataDirectory</p>
+    <p class="hint">Protokol služby je ve složce logs. Na Windows Serveru je to obvykle C:\ProgramData\Tiskarny.</p>
+</section>
