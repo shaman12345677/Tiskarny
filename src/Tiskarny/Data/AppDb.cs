@@ -126,6 +126,12 @@ public static class DbSeeder
         Put(db, SettingKeys.PublicUrl, "http://localhost:5080");
         Put(db, SettingKeys.UpdateEnabled, "1");
         Put(db, SettingKeys.UpdateRepo, "shaman12345677/Tiskarny");
+        Put(db, SettingKeys.MailOffline, "1");
+        Put(db, SettingKeys.MailCritical, "1");
+        Put(db, SettingKeys.MailWarning, "1");
+        Put(db, SettingKeys.MailWindowEnabled, "0");
+        Put(db, SettingKeys.MailWindowStart, "06:00");
+        Put(db, SettingKeys.MailWindowEnd, "22:00");
         db.SaveChanges();
     }
 
@@ -153,4 +159,10 @@ public static class SettingKeys
     public const string UpdateEnabled = "update.enabled";
     public const string UpdateToken = "update.githubToken";
     public const string UpdateRepo = "update.githubRepo";
+    public const string MailOffline = "email.mailOffline";
+    public const string MailCritical = "email.mailCritical";
+    public const string MailWarning = "email.mailWarning";
+    public const string MailWindowEnabled = "email.windowEnabled";
+    public const string MailWindowStart = "email.windowStart";
+    public const string MailWindowEnd = "email.windowEnd";
 }

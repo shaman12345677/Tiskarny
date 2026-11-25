@@ -106,18 +106,18 @@ public static class HealthEvaluator
         Thresholds thresholds)
     {
         var alerts = new List<RaisedAlert>();
-        void Add(string severity, string message) =>
-            alerts.Add(new RaisedAlert(printerId, printerName, severity, message));
+        void Add(string severity, string message, string key) =>
+            alerts.Add(new RaisedAlert(printerId, printerName, severity, message, MailPolicy.CategoryOf(severity, key)));
 
         if (!current.Online)
         {
             if (previous is null || previous.Online)
-                Add("critical", "Tiskárna neodpovídá na SNMP.");
+                Add("critical", "Tiskárna neodpovídá na SNMP.", "offline");
             return alerts;
         }
 
         if (previous is { Online: false })
-            Add("info", "Tiskárna je opět dostupná.");
+            Add("info", "Tiskárna je opět dostupná.", "online");
 
         var hadBaseline = previous is { Online: true };
         var oldProblems = Relevant(hadBaseline ? previous!.Problems : [], SupplyNotesFromSnapshots(hadBaseline ? previous!.Supplies : [], thresholds));
@@ -125,13 +125,13 @@ public static class HealthEvaluator
         var oldKeys = oldProblems.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
 
         foreach (var problem in newProblems.Where(p => !oldKeys.Contains(p.Key)))
-            Add(problem.Severity == "critical" ? "critical" : "warning", problem.Message);
+            Add(problem.Severity == "critical" ? "critical" : "warning", problem.Message, problem.Key);
 
         if (hadBaseline)
         {
             var newKeys = newProblems.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
             foreach (var problem in oldProblems.Where(p => !newKeys.Contains(p.Key)))
-                Add("info", "Skončil stav: " + problem.Message);
+                Add("info", "Skončil stav: " + problem.Message, problem.Key);
         }
 
         var oldSupplies = hadBaseline
@@ -147,9 +147,9 @@ public static class HealthEvaluator
             var rank = Rank(band);
             var oldRank = Rank(oldBand);
             if (rank > oldRank && rank > 0)
-                Add(band == "critical" ? "critical" : "warning", SupplyBand.Message(supply, band));
+                Add(band == "critical" ? "critical" : "warning", SupplyBand.Message(supply, band), supply.Key);
             else if (hadBaseline && oldRank > 0 && band == "ok")
-                Add("info", SupplyBand.Recovered(supply));
+                Add("info", SupplyBand.Recovered(supply), supply.Key);
         }
 
         return alerts;

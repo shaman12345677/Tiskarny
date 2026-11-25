@@ -40,7 +40,7 @@ public sealed record ObservedState(
 
 public sealed record Presentation(string Status, string Message);
 
-public sealed record RaisedAlert(Guid PrinterId, string PrinterName, string Severity, string Message);
+public sealed record RaisedAlert(Guid PrinterId, string PrinterName, string Severity, string Message, string Category = "other");
 
 public static class ProblemCodec
 {

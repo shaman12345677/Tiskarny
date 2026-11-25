@@ -176,6 +176,12 @@ public sealed class MonitoringService(
             var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
             if (string.IsNullOrWhiteSpace(settings.Get(SettingKeys.SmtpHost)))
                 return;
+            if (!MailPolicy.IsWithinSendWindow(settings))
+            {
+                logger.LogInformation("E-mail přeskočen — mimo povolený čas odesílání.");
+                return;
+            }
+
             var mailer = scope.ServiceProvider.GetRequiredService<Mailer>();
             var result = await mailer.SendAsync(alerts, settings, ct);
             if (!result.Ok)

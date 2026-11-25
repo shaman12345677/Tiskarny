@@ -58,7 +58,7 @@
             </label>
             <label>
                 Heslo
-                <span>Prázdné pole ponechá uložené heslo.</span>
+                <span>@(Model.HasSmtpPassword ? "Hvězdičky znamenají uložené heslo. Změna jen po přepsání." : "Zatím neuloženo.")</span>
                 <input asp-for="Input.SmtpPassword" type="password" autocomplete="new-password">
             </label>
         </div>
@@ -73,8 +73,38 @@
                 <input asp-for="Input.SmtpTo" placeholder="it@firma.cz">
             </label>
         </div>
+        <h3>Co posílat e-mailem</h3>
+        <p class="hint">Události se vždy zapisují do aplikace. E-mail odejde jen u zaškrtnutých typů.</p>
+        <label class="check">
+            <input asp-for="Input.MailCritical" type="checkbox">
+            Kritické chyby (prázdný toner, zaseknutý papír, servis…)
+        </label>
+        <label class="check">
+            <input asp-for="Input.MailWarning" type="checkbox">
+            Varování (málo toneru, málo papíru…)
+        </label>
+        <label class="check">
+            <input asp-for="Input.MailOffline" type="checkbox">
+            Nedostupná tiskárna (neodpovídá na SNMP)
+        </label>
+        <h3>Kdy smí odejít e-mail</h3>
+        <label class="check">
+            <input asp-for="Input.MailWindowEnabled" type="checkbox">
+            Omezit odesílání na denní dobu (mimo interval se e-mail nepošle)
+        </label>
+        <div class="row-2">
+            <label>
+                Od
+                <input asp-for="Input.MailWindowStart" type="time">
+            </label>
+            <label>
+                Do
+                <input asp-for="Input.MailWindowEnd" type="time">
+            </label>
+        </div>
+        <p class="hint">Čas je podle pásma Evropa/Praha. Například 06:00–22:00 = v noci maily nechodí.</p>
         <h3>Aktualizace</h3>
-        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Repo musí být soukromé na GitHubu; potřebujete Personal Access Token s právem číst Contents a Releases.</p>
+        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Repo musí být soukromé na GitHubu; potřebujete Personal Access Token s právem číst Contents.</p>
         <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>
         <label class="check">
             <input asp-for="Input.UpdateEnabled" type="checkbox">
@@ -88,7 +118,7 @@
             </label>
             <label>
                 GitHub token
-                <span>Prázdné pole ponechá uložený token.</span>
+                <span>@(Model.HasUpdateToken ? "Hvězdičky znamenají uložený token. Změna jen po přepsání." : "Zatím neuloženo.")</span>
                 <input asp-for="Input.UpdateToken" type="password" autocomplete="new-password">
             </label>
         </div>

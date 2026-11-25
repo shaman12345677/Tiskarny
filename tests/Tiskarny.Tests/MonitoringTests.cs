@@ -262,3 +262,32 @@ public class PageStatsTests
         Assert.Contains("barevně", text);
     }
 }
+
+public class MailPolicyTests
+{
+    [Fact]
+    public void DayWindowAllowsMidday()
+    {
+        Assert.True(MailPolicy.TryParseTime("06:00", out var start));
+        Assert.True(MailPolicy.TryParseTime("22:00", out var end));
+        Assert.True(start < end);
+        var noon = TimeSpan.FromHours(12);
+        Assert.True(noon >= start && noon < end);
+    }
+
+    [Fact]
+    public void SecretMaskIsRecognized()
+    {
+        Assert.True(MailPolicy.IsSecretMask(MailPolicy.SecretMask));
+        Assert.True(MailPolicy.IsSecretMask(""));
+        Assert.False(MailPolicy.IsSecretMask("github_pat_abc"));
+    }
+
+    [Fact]
+    public void OfflineCategoryIsSeparateFromCritical()
+    {
+        Assert.Equal(MailPolicy.CategoryOffline, MailPolicy.CategoryOf("critical", "offline"));
+        Assert.Equal(MailPolicy.CategoryCritical, MailPolicy.CategoryOf("critical", "jammed"));
+        Assert.Equal(MailPolicy.CategoryWarning, MailPolicy.CategoryOf("warning", "lowPaper"));
+    }
+}

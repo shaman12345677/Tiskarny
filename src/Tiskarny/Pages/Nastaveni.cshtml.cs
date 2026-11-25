@@ -11,6 +11,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
 {
     public AppPaths Paths { get; } = paths;
     public string AppVersion { get; private set; } = UpdateChecker.CurrentVersionText();
+    public bool HasSmtpPassword { get; private set; }
+    public bool HasUpdateToken { get; private set; }
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -25,6 +27,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!TryApply(out var error))
         {
             ModelState.AddModelError(string.Empty, error);
+            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
+            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
             return Page();
         }
 
@@ -38,12 +42,14 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!TryApply(out var error))
         {
             ModelState.AddModelError(string.Empty, error);
+            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
+            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
             return Page();
         }
 
         await db.SaveChangesAsync(ct);
-        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Tohle je zkušební zpráva ze sledování tiskáren.");
-        var result = await mailer.SendAsync([sample], settings, ct);
+        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Tohle je zkušební zpráva ze sledování tiskáren.", MailPolicy.CategoryWarning);
+        var result = await mailer.SendAsync([sample], settings, ct, ignoreSendWindow: true);
         if (result.Ok)
             TempData["Ok"] = result.Detail;
         else
@@ -83,6 +89,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     private void Load()
     {
         AppVersion = UpdateChecker.CurrentVersionText();
+        HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
+        HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
         Input = new InputModel
         {
             IntervalSeconds = settings.GetInt(SettingKeys.Interval, 60),
@@ -92,11 +100,19 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             SmtpHost = settings.Get(SettingKeys.SmtpHost),
             SmtpPort = settings.GetInt(SettingKeys.SmtpPort, 587),
             SmtpUser = settings.Get(SettingKeys.SmtpUser),
+            SmtpPassword = HasSmtpPassword ? MailPolicy.SecretMask : "",
             SmtpFrom = settings.Get(SettingKeys.SmtpFrom),
             SmtpTo = settings.Get(SettingKeys.SmtpTo),
             SmtpSecurity = settings.Get(SettingKeys.SmtpSecurity, "auto"),
+            MailOffline = settings.Get(SettingKeys.MailOffline, "1") == "1",
+            MailCritical = settings.Get(SettingKeys.MailCritical, "1") == "1",
+            MailWarning = settings.Get(SettingKeys.MailWarning, "1") == "1",
+            MailWindowEnabled = settings.Get(SettingKeys.MailWindowEnabled, "0") == "1",
+            MailWindowStart = settings.Get(SettingKeys.MailWindowStart, "06:00"),
+            MailWindowEnd = settings.Get(SettingKeys.MailWindowEnd, "22:00"),
             UpdateEnabled = settings.Get(SettingKeys.UpdateEnabled, "1") == "1",
-            UpdateRepo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny")
+            UpdateRepo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny"),
+            UpdateToken = HasUpdateToken ? MailPolicy.SecretMask : ""
         };
     }
 
@@ -122,6 +138,15 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             return false;
         }
 
+        if (Input.MailWindowEnabled)
+        {
+            if (!MailPolicy.TryParseTime(Input.MailWindowStart, out _) || !MailPolicy.TryParseTime(Input.MailWindowEnd, out _))
+            {
+                error = "Čas odesílání zadejte jako HH:MM, například 06:00.";
+                return false;
+            }
+        }
+
         var url = (Input.PublicUrl ?? "").Trim();
         if (url.Length > 0 && !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             url = "http://" + url;
@@ -136,12 +161,18 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         settings.Set(SettingKeys.SmtpFrom, (Input.SmtpFrom ?? "").Trim());
         settings.Set(SettingKeys.SmtpTo, (Input.SmtpTo ?? "").Trim());
         settings.Set(SettingKeys.SmtpSecurity, Input.SmtpSecurity);
-        if (!string.IsNullOrEmpty(Input.SmtpPassword))
-            settings.Set(SettingKeys.SmtpPassword, Input.SmtpPassword);
+        if (!MailPolicy.IsSecretMask(Input.SmtpPassword))
+            settings.Set(SettingKeys.SmtpPassword, Input.SmtpPassword!);
+        settings.Set(SettingKeys.MailOffline, Input.MailOffline ? "1" : "0");
+        settings.Set(SettingKeys.MailCritical, Input.MailCritical ? "1" : "0");
+        settings.Set(SettingKeys.MailWarning, Input.MailWarning ? "1" : "0");
+        settings.Set(SettingKeys.MailWindowEnabled, Input.MailWindowEnabled ? "1" : "0");
+        settings.Set(SettingKeys.MailWindowStart, string.IsNullOrWhiteSpace(Input.MailWindowStart) ? "06:00" : Input.MailWindowStart.Trim());
+        settings.Set(SettingKeys.MailWindowEnd, string.IsNullOrWhiteSpace(Input.MailWindowEnd) ? "22:00" : Input.MailWindowEnd.Trim());
         settings.Set(SettingKeys.UpdateEnabled, Input.UpdateEnabled ? "1" : "0");
         settings.Set(SettingKeys.UpdateRepo, string.IsNullOrWhiteSpace(repo) ? "shaman12345677/Tiskarny" : repo);
-        if (!string.IsNullOrEmpty(Input.UpdateToken))
-            settings.Set(SettingKeys.UpdateToken, Input.UpdateToken.Trim());
+        if (!MailPolicy.IsSecretMask(Input.UpdateToken))
+            settings.Set(SettingKeys.UpdateToken, Input.UpdateToken!.Trim());
         return true;
     }
 
@@ -168,7 +199,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         [MaxLength(200)]
         public string? SmtpUser { get; set; }
 
-        [MaxLength(200)]
+        [MaxLength(400)]
         public string? SmtpPassword { get; set; }
 
         [MaxLength(200)]
@@ -178,6 +209,17 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         public string? SmtpTo { get; set; }
 
         public string SmtpSecurity { get; set; } = "auto";
+
+        public bool MailOffline { get; set; } = true;
+        public bool MailCritical { get; set; } = true;
+        public bool MailWarning { get; set; } = true;
+        public bool MailWindowEnabled { get; set; }
+
+        [MaxLength(8)]
+        public string? MailWindowStart { get; set; } = "06:00";
+
+        [MaxLength(8)]
+        public string? MailWindowEnd { get; set; } = "22:00";
 
         public bool UpdateEnabled { get; set; } = true;
 

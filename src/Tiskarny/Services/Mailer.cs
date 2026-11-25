@@ -12,11 +12,16 @@ public sealed class Mailer
     public async Task<(bool Ok, string Detail)> SendAsync(
         IReadOnlyList<RaisedAlert> alerts,
         SettingsStore settings,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool ignoreSendWindow = false)
     {
-        var composed = EmailText.Compose(alerts, settings.Get(SettingKeys.PublicUrl));
+        var filtered = MailPolicy.FilterForMail(alerts, settings);
+        var composed = EmailText.Compose(filtered, settings.Get(SettingKeys.PublicUrl));
         if (composed is null)
             return (true, "");
+
+        if (!ignoreSendWindow && !MailPolicy.IsWithinSendWindow(settings))
+            return (true, "Mimo povolený čas odesílání — e-mail se neodeslal.");
 
         var host = settings.Get(SettingKeys.SmtpHost);
         var from = settings.Get(SettingKeys.SmtpFrom);
