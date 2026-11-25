@@ -45,11 +45,14 @@ Repo je soukromé. Služba jednou po startu (asi po 2 minutách) a pak **jednou 
 V **Nastavení** vyplňte:
 
 1. GitHub repo: `shaman12345677/Tiskarny` (nebo vaše)
-2. **GitHub token** — Personal Access Token s právem číst Contents a Releases u tohoto repa
+2. **GitHub token** — Personal Access Token, který umí číst toto **soukromé** repo
 
-Token vytvoříte na [https://github.com/settings/tokens](https://github.com/settings/tokens) (fine-grained: jen toto repo, Permissions → Contents: Read, Metadata: Read).
+Token: [https://github.com/settings/tokens](https://github.com/settings/tokens)
 
-Bez tokenu se aktualizace přeskočí. Lze ji vypnout odškrtnutím „Automaticky stahovat…“.
+- **Fine-grained:** Resource owner = váš účet → Repository access = **Only select repositories** → `Tiskarny` → Permissions → **Contents: Read** (Metadata: Read se doplní samo).
+- **Classic:** zaškrtněte scope **`repo`** (bez něj GitHub u soukromého repa vrací 404).
+
+Bez tokenu / se špatným tokenem se aktualizace přeskočí (v logu uvidíte 401/403/404). Lze ji vypnout odškrtnutím „Automaticky stahovat…“. V Nastavení je i tlačítko **Zkontrolovat aktualizaci**.
 
 ## Vydání nové verze
 

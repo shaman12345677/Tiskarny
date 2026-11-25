@@ -106,8 +106,8 @@ public static class HealthEvaluator
         Thresholds thresholds)
     {
         var alerts = new List<RaisedAlert>();
-        void Add(string severity, string message, string key) =>
-            alerts.Add(new RaisedAlert(printerId, printerName, severity, message, MailPolicy.CategoryOf(severity, key)));
+        void Add(string severity, string message, string key, string? supplyKind = null) =>
+            alerts.Add(new RaisedAlert(printerId, printerName, severity, message, MailPolicy.CategoryOf(severity, key, supplyKind)));
 
         if (!current.Online)
         {
@@ -147,9 +147,9 @@ public static class HealthEvaluator
             var rank = Rank(band);
             var oldRank = Rank(oldBand);
             if (rank > oldRank && rank > 0)
-                Add(band == "critical" ? "critical" : "warning", SupplyBand.Message(supply, band), supply.Key);
+                Add(band == "critical" ? "critical" : "warning", SupplyBand.Message(supply, band), supply.Key, supply.Kind);
             else if (hadBaseline && oldRank > 0 && band == "ok")
-                Add("info", SupplyBand.Recovered(supply), supply.Key);
+                Add("info", SupplyBand.Recovered(supply), supply.Key, supply.Kind);
         }
 
         return alerts;

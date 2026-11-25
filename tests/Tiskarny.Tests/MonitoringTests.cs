@@ -284,10 +284,18 @@ public class MailPolicyTests
     }
 
     [Fact]
-    public void OfflineCategoryIsSeparateFromCritical()
+    public void MailCategoriesSplitCriticalByTopic()
     {
         Assert.Equal(MailPolicy.CategoryOffline, MailPolicy.CategoryOf("critical", "offline"));
-        Assert.Equal(MailPolicy.CategoryCritical, MailPolicy.CategoryOf("critical", "jammed"));
+        Assert.Equal(MailPolicy.CategoryJam, MailPolicy.CategoryOf("critical", "jammed"));
+        Assert.Equal(MailPolicy.CategoryToner, MailPolicy.CategoryOf("critical", "noToner"));
+        Assert.Equal(MailPolicy.CategoryToner, MailPolicy.CategoryOf("critical", "markerSupplyMissing"));
+        Assert.Equal(MailPolicy.CategoryToner, MailPolicy.CategoryOf("critical", "toner|1|Black", "toner"));
+        Assert.Equal(MailPolicy.CategoryPaper, MailPolicy.CategoryOf("critical", "noPaper"));
+        Assert.Equal(MailPolicy.CategoryPaper, MailPolicy.CategoryOf("critical", "inputTrayEmpty"));
+        Assert.Equal(MailPolicy.CategoryService, MailPolicy.CategoryOf("critical", "doorOpen"));
+        Assert.Equal(MailPolicy.CategoryService, MailPolicy.CategoryOf("critical", "serviceRequested"));
         Assert.Equal(MailPolicy.CategoryWarning, MailPolicy.CategoryOf("warning", "lowPaper"));
+        Assert.Equal(MailPolicy.CategoryWarning, MailPolicy.CategoryOf("warning", "toner|1|Black", "toner"));
     }
 }

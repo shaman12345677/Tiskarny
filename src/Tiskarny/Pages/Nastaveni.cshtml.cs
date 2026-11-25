@@ -124,7 +124,10 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             SmtpTo = settings.Get(SettingKeys.SmtpTo),
             SmtpSecurity = settings.Get(SettingKeys.SmtpSecurity, "auto"),
             MailOffline = settings.Get(SettingKeys.MailOffline, "1") == "1",
-            MailCritical = settings.Get(SettingKeys.MailCritical, "1") == "1",
+            MailToner = settings.Get(SettingKeys.MailToner, "1") == "1",
+            MailPaper = settings.Get(SettingKeys.MailPaper, "1") == "1",
+            MailJam = settings.Get(SettingKeys.MailJam, "1") == "1",
+            MailService = settings.Get(SettingKeys.MailService, "1") == "1",
             MailWarning = settings.Get(SettingKeys.MailWarning, "1") == "1",
             MailWindowEnabled = settings.Get(SettingKeys.MailWindowEnabled, "0") == "1",
             MailWindowStart = settings.Get(SettingKeys.MailWindowStart, "06:00"),
@@ -183,7 +186,10 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!MailPolicy.IsSecretMask(Input.SmtpPassword))
             settings.Set(SettingKeys.SmtpPassword, Input.SmtpPassword!);
         settings.Set(SettingKeys.MailOffline, Input.MailOffline ? "1" : "0");
-        settings.Set(SettingKeys.MailCritical, Input.MailCritical ? "1" : "0");
+        settings.Set(SettingKeys.MailToner, Input.MailToner ? "1" : "0");
+        settings.Set(SettingKeys.MailPaper, Input.MailPaper ? "1" : "0");
+        settings.Set(SettingKeys.MailJam, Input.MailJam ? "1" : "0");
+        settings.Set(SettingKeys.MailService, Input.MailService ? "1" : "0");
         settings.Set(SettingKeys.MailWarning, Input.MailWarning ? "1" : "0");
         settings.Set(SettingKeys.MailWindowEnabled, Input.MailWindowEnabled ? "1" : "0");
         settings.Set(SettingKeys.MailWindowStart, string.IsNullOrWhiteSpace(Input.MailWindowStart) ? "06:00" : Input.MailWindowStart.Trim());
@@ -230,7 +236,10 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         public string SmtpSecurity { get; set; } = "auto";
 
         public bool MailOffline { get; set; } = true;
-        public bool MailCritical { get; set; } = true;
+        public bool MailToner { get; set; } = true;
+        public bool MailPaper { get; set; } = true;
+        public bool MailJam { get; set; } = true;
+        public bool MailService { get; set; } = true;
         public bool MailWarning { get; set; } = true;
         public bool MailWindowEnabled { get; set; }
 

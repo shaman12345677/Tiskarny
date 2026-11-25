@@ -101,11 +101,11 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
 
         var current = CurrentVersion();
         logger.LogInformation("Kontrola aktualizací pro {Repo}, nainstalováno {Current}.", repo, current);
-        var release = await FetchLatestAsync(repo, token, ct);
+        var (release, fetchError) = await FetchLatestAsync(repo, token, ct);
         if (release is null)
         {
-            logger.LogWarning("Nepodařilo se načíst nejnovější release z {Repo} (404 nebo špatný token).", repo);
-            return (false, "Nepodařilo se načíst release z GitHubu. Zkontrolujte token a repo.");
+            logger.LogWarning("Nepodařilo se načíst nejnovější release z {Repo}: {Error}", repo, fetchError);
+            return (false, fetchError ?? "Nepodařilo se načíst release z GitHubu.");
         }
 
         if (release.Version <= current)
@@ -163,22 +163,28 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         return (true, $"Stahuje se {release.Tag}. Služba se za chvíli restartuje — obnovte stránku.");
     }
 
-    private static async Task<ReleaseInfo?> FetchLatestAsync(string repo, string token, CancellationToken ct)
+    private static async Task<(ReleaseInfo? Release, string? Error)> FetchLatestAsync(string repo, string token, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         using var response = await Http.SendAsync(request, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            return (null, "GitHub token je neplatný nebo vypršel. Vytvořte nový PAT a uložte ho v Nastavení.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            return (null, "GitHub token nemá právo číst release. U fine-grained PAT nastavte Contents: Read u tohoto repa.");
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            return null;
-        response.EnsureSuccessStatusCode();
+            return (null, "GitHub vrátil 404 — token nemá přístup k soukromému repu, nebo je špatně zadané repo. Fine-grained PAT: vyberte repo Tiskarny a Contents: Read. Classic PAT: scope „repo“.");
+        if (!response.IsSuccessStatusCode)
+            return (null, $"GitHub API odpovědělo {(int)response.StatusCode} {response.ReasonPhrase}.");
+
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
         var root = doc.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         var version = ParseVersion(tag);
         if (version is null)
-            return null;
+            return (null, $"Release má neplatný tag ({tag}).");
 
         string? assetUrl = null;
         string? assetName = null;
@@ -196,7 +202,7 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
             }
         }
 
-        return new ReleaseInfo(tag, version, assetUrl, assetName);
+        return (new ReleaseInfo(tag, version, assetUrl, assetName), null);
     }
 
     private static async Task DownloadAsync(string apiAssetUrl, string token, string targetPath, CancellationToken ct)

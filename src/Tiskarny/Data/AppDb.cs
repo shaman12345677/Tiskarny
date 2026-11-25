@@ -127,12 +127,23 @@ public static class DbSeeder
         Put(db, SettingKeys.UpdateEnabled, "1");
         Put(db, SettingKeys.UpdateRepo, "shaman12345677/Tiskarny");
         Put(db, SettingKeys.MailOffline, "1");
-        Put(db, SettingKeys.MailCritical, "1");
         Put(db, SettingKeys.MailWarning, "1");
         Put(db, SettingKeys.MailWindowEnabled, "0");
         Put(db, SettingKeys.MailWindowStart, "06:00");
         Put(db, SettingKeys.MailWindowEnd, "22:00");
+        MigrateMailCategories(db);
         db.SaveChanges();
+    }
+
+    private static void MigrateMailCategories(AppDb db)
+    {
+        var legacy = db.Settings.Find(SettingKeys.MailCritical);
+        var legacyOn = legacy is null || legacy.Value != "0";
+        var value = legacyOn ? "1" : "0";
+        Put(db, SettingKeys.MailToner, value);
+        Put(db, SettingKeys.MailPaper, value);
+        Put(db, SettingKeys.MailJam, value);
+        Put(db, SettingKeys.MailService, value);
     }
 
     private static void Put(AppDb db, string key, string value)
@@ -161,6 +172,10 @@ public static class SettingKeys
     public const string UpdateRepo = "update.githubRepo";
     public const string MailOffline = "email.mailOffline";
     public const string MailCritical = "email.mailCritical";
+    public const string MailToner = "email.mailToner";
+    public const string MailPaper = "email.mailPaper";
+    public const string MailJam = "email.mailJam";
+    public const string MailService = "email.mailService";
     public const string MailWarning = "email.mailWarning";
     public const string MailWindowEnabled = "email.windowEnabled";
     public const string MailWindowStart = "email.windowStart";

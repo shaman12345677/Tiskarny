@@ -59,7 +59,7 @@
             <label>
                 Heslo
                 <span>@(Model.HasSmtpPassword ? "Hvězdičky znamenají uložené heslo. Změna jen po přepsání." : "Zatím neuloženo.")</span>
-                <input asp-for="Input.SmtpPassword" type="password" autocomplete="new-password">
+                <input asp-for="Input.SmtpPassword" type="text" class="secret" autocomplete="off" spellcheck="false" autocapitalize="off">
             </label>
         </div>
         <div class="row-2">
@@ -76,12 +76,24 @@
         <h3>Co posílat e-mailem</h3>
         <p class="hint">Události se vždy zapisují do aplikace. E-mail odejde jen u zaškrtnutých typů.</p>
         <label class="check">
-            <input asp-for="Input.MailCritical" type="checkbox">
-            Kritické chyby (prázdný toner, zaseknutý papír, servis…)
+            <input asp-for="Input.MailToner" type="checkbox">
+            Kritický toner a spotřební materiál (došel toner, kazeta, odpad…)
+        </label>
+        <label class="check">
+            <input asp-for="Input.MailPaper" type="checkbox">
+            Kritický papír (došel papír, prázdný nebo plný zásobník)
+        </label>
+        <label class="check">
+            <input asp-for="Input.MailJam" type="checkbox">
+            Zaseknutý papír
+        </label>
+        <label class="check">
+            <input asp-for="Input.MailService" type="checkbox">
+            Servis a zařízení (dvířka, servis, údržba, hlášení tiskárny)
         </label>
         <label class="check">
             <input asp-for="Input.MailWarning" type="checkbox">
-            Varování (málo toneru, málo papíru…)
+            Varování (málo toneru, málo papíru, opotřebení…)
         </label>
         <label class="check">
             <input asp-for="Input.MailOffline" type="checkbox">
@@ -119,7 +131,7 @@
             <label>
                 GitHub token
                 <span>@(Model.HasUpdateToken ? "Hvězdičky znamenají uložený token. Změna jen po přepsání." : "Zatím neuloženo.")</span>
-                <input asp-for="Input.UpdateToken" type="password" autocomplete="new-password">
+                <input asp-for="Input.UpdateToken" type="text" class="secret" autocomplete="off" spellcheck="false" autocapitalize="off">
             </label>
         </div>
         <div class="actions">
@@ -157,3 +169,14 @@
     <p class="display">@Model.Paths.DataDirectory</p>
     <p class="hint">Protokol služby je ve složce logs. Na Windows Serveru je to obvykle C:\ProgramData\Tiskarny.</p>
 </section>
+
+<script>
+    document.querySelectorAll("input.secret").forEach(function (input) {
+        input.addEventListener("focus", function () {
+            if (input.value === "********") {
+                input.value = "";
+                input.type = "password";
+            }
+        });
+    });
+</script>

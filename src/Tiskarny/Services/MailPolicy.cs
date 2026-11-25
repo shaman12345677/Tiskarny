@@ -8,32 +8,62 @@ public static class MailPolicy
     public const string SecretMask = "********";
 
     public const string CategoryOffline = "offline";
-    public const string CategoryCritical = "critical";
+    public const string CategoryToner = "toner";
+    public const string CategoryPaper = "paper";
+    public const string CategoryJam = "jam";
+    public const string CategoryService = "service";
     public const string CategoryWarning = "warning";
 
     public static bool IsSecretMask(string? value) =>
         string.IsNullOrEmpty(value) || value == SecretMask;
 
-    public static string CategoryOf(string severity, string key)
+    public static string CategoryOf(string severity, string key, string? supplyKind = null)
     {
-        if (key == "offline")
-            return CategoryOffline;
-        if (severity == "critical")
-            return CategoryCritical;
         if (severity == "warning")
             return CategoryWarning;
-        return "other";
+
+        if (key == "offline")
+            return CategoryOffline;
+
+        if (severity != "critical")
+            return "other";
+
+        if (!string.IsNullOrEmpty(supplyKind))
+        {
+            return supplyKind is "toner" or "drum" or "fuser" or "waste"
+                ? CategoryToner
+                : CategoryService;
+        }
+
+        if (key is "noToner" or "markerSupplyMissing" || key.StartsWith("toner|", StringComparison.Ordinal)
+            || key.StartsWith("drum|", StringComparison.Ordinal) || key.StartsWith("fuser|", StringComparison.Ordinal)
+            || key.StartsWith("waste|", StringComparison.Ordinal))
+            return CategoryToner;
+
+        if (key is "noPaper" or "inputTrayEmpty" or "outputFull" or "inputTrayMissing" or "outputTrayMissing")
+            return CategoryPaper;
+
+        if (key == "jammed")
+            return CategoryJam;
+
+        return CategoryService;
     }
 
     public static IReadOnlyList<RaisedAlert> FilterForMail(IReadOnlyList<RaisedAlert> alerts, SettingsStore settings)
     {
         var allowOffline = settings.Get(SettingKeys.MailOffline, "1") == "1";
-        var allowCritical = settings.Get(SettingKeys.MailCritical, "1") == "1";
+        var allowToner = settings.Get(SettingKeys.MailToner, "1") == "1";
+        var allowPaper = settings.Get(SettingKeys.MailPaper, "1") == "1";
+        var allowJam = settings.Get(SettingKeys.MailJam, "1") == "1";
+        var allowService = settings.Get(SettingKeys.MailService, "1") == "1";
         var allowWarning = settings.Get(SettingKeys.MailWarning, "1") == "1";
         return alerts.Where(a => a.Category switch
         {
             CategoryOffline => allowOffline,
-            CategoryCritical => allowCritical,
+            CategoryToner => allowToner,
+            CategoryPaper => allowPaper,
+            CategoryJam => allowJam,
+            CategoryService => allowService,
             CategoryWarning => allowWarning,
             _ => false
         }).ToList();
