@@ -1,30 +1,38 @@
-# Tiskárny — iOS
+# Tiskárny — iOS (WireGuard vestavěný)
 
-Osobní SwiftUI app + widget. Data bere z JSON API serveru Tiskárny přes **WireGuard**.
+SwiftUI app + widget + **Packet Tunnel** (`TiskarnyTunnel`) s WireGuardKit. VPN se zapíná přepínačem přímo v app.
 
-## Příprava v Xcode
+## Požadavky
 
-1. `cd ios && xcodegen generate`
-2. Otevřete `Tiskarny.xcodeproj`.
-3. U targetů **Tiskarny** a **TiskarnyWidget** nastavte svůj **Team**.
-4. V [developer.apple.com](https://developer.apple.com) / Xcode Capabilities zapněte **App Groups** a vytvořte `group.cz.samek.tiskarny` (stejné ID je v entitlements).
-5. Spusťte na iPhonu (WireGuard musí mít cestu na server, např. `http://192.168.x.x:5080`).
+- Xcode 16+, iOS 17+
+- Go (`brew install go`)
+- Apple Developer: **Network Extensions → Packet Tunnel**, **App Groups** `group.cz.samek.tiskarny`
+- Bundle IDs: `cz.samek.tiskarny`, `cz.samek.tiskarny.widget`, `cz.samek.tiskarny.network`
+
+WireGuardKit je vendornutý v `Vendor/wireguard-apple` (MIT, Upstream WireGuard).
+
+## Generování projektu
+
+```bash
+cd ios
+xcodegen generate
+open Tiskarny.xcodeproj
+```
+
+1. U všech targetů nastavte **Team**.
+2. Capabilities: App Group + Packet Tunnel (app + `TiskarnyTunnel`).
+3. Build na **fyzický iPhone** (simulátor Packet Tunnel skoro nefunguje).
+4. Build skript *Build WireGuardGo* zkompiluje `libwg-go.a` (Go musí být v PATH).
 
 ## Použití
 
-1. Na serveru v Nastavení vyplňte Veřejnou adresu (URL přes VPN).
-2. V app zadejte stejnou URL a heslo správce.
-3. Na plochu přidejte widget **Tiskárny** (small/medium).
+1. **Nastavení → WireGuard**: vložte `.conf` (nebo načtěte soubor) → **Uložit konfiguraci**.
+2. Povolte systémový dialog VPN.
+3. Zapněte přepínač **WireGuard** (login / přehled / nastavení) — bez opuštění app.
+4. Přihlaste se např. na `http://192.168.0.10:5080`.
 
-Widget si data obnovuje asi každých 30 minut a po otevření app. Bez WireGuardu se neaktualizuje.
+Konfigurace je v Keychainu (App Group). `.conf` necommitujte.
 
-## Zkratka „Wireguard“ (pro tlačítko v app)
+## Server
 
-Výchozí název v app je **`Wireguard`** (musí sedět přesně).
-
-1. Na **iPhonu** ověřte, že v app **WireGuard** máte tunel (např. `skola wire`) a umíte ho zapnout ručně.
-2. **Spoustovače** → zkratka **Wireguard** → akce **Nastavit VPN** → **Připojit** → vyberte ten samý tunel **znovu na iPhonu** (výběr z Macu někdy na telefonu nefunguje).
-3. Spusťte zkratku přímo ve Spoustovačích — musí se zapnout VPN v horní liště.
-4. Až to funguje ručně, tlačítko v Tiskárnách spustí tutéž zkratku.
-
-Když zkratka „nic neudělá“: smažte akci VPN, přidejte ji znovu na iPhonu a vyberte tunel ze seznamu na telefonu.
+JSON API Tiskáren (Bearer po `POST /api/login`) — viz root `README.md`.

@@ -38,13 +38,9 @@ powershell -ExecutionPolicy Bypass -File .\odinstalace.ps1
 
 Přidejte `-SmazatData`, pokud se má smazat i databáze v `C:\ProgramData\Tiskarny`. Jinak při další instalaci zůstanou tiskárny, heslo i historie.
 
-## iOS app (WireGuard)
+## iOS app (WireGuard vestavěný)
 
-Ve složce [`ios/`](ios/) je osobní SwiftUI aplikace a widget. Přístup na server je přes **WireGuard** (VPN do školní sítě).
-
-1. Na serveru nastavte **Veřejnou adresu** na IP/port dostupný přes VPN, např. `http://192.168.1.10:5080`.
-2. V Xcode otevřete `ios/Tiskarny.xcodeproj`, nastavte svůj Team / Bundle ID, zapněte App Group `group.cz.samek.tiskarny`.
-3. V app zadejte stejnou URL a heslo správce. Widget ukazuje shrnutí stavu na ploše.
+Ve složce [`ios/`](ios/) je SwiftUI app, widget a **Packet Tunnel** s WireGuardKit. VPN se zapíná přepínačem v app (import `.conf` v Nastavení). Podrobnosti: [`ios/README.md`](ios/README.md).
 
 API (Bearer token po `POST /api/login`):
 

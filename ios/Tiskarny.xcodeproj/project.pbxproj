@@ -7,30 +7,50 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		03E48243D1A1AD83740B0596 /* VpnManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30A146649C55B4965ECE6EC /* VpnManager.swift */; };
+		0B01756BB057653F4404E0B5 /* TunnelConfiguration+WgQuickConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D667D3C00C4EDE673602F9 /* TunnelConfiguration+WgQuickConfig.swift */; };
+		2C6C88A41F967E97ABB38A1D /* WireGuardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 092C3F4A5A374107F42AEAC7 /* WireGuardKit */; };
 		2D6ED2ADC5CBBA1BDB9BCBC5 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1473C10B3D034130217562EE /* AppGroup.swift */; };
+		310DD21586BA526E55F4F989 /* AppGroupConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5953C6C52C7A29C1F105E8 /* AppGroupConstants.swift */; };
 		3430FBF36FA8526DA845BE03 /* TiskarnyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85E8E146819DA7AA0D50931 /* TiskarnyApp.swift */; };
 		35F92DDE0D6EF2519A12790B /* StatusStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D86DB03C86F98BAF81674D /* StatusStyle.swift */; };
 		3A34543D1A97BE1B9AC72E27 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C2AF5EC9E8244477AB35A8 /* LoginView.swift */; };
-		41D41A2642E8DFC7F62015C1 /* WireGuardLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F4D35AEF12F542FBD4C073F /* WireGuardLauncher.swift */; };
 		4390D79554FF84FC779D94D4 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 450C999C9DCB43E756F5EE38 /* SessionStore.swift */; };
+		479D9ABFBAE4E4101289D171 /* String+ArrayConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2BB65368F921E2D0F30B3DF /* String+ArrayConversion.swift */; };
 		4996490C54D8B14DABAB6233 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D0748A92FD7AEBD666B209 /* Models.swift */; };
+		5857484565FB4059A59CF62E /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A16BA5B8A73D927E5B4B93 /* PacketTunnelProvider.swift */; };
+		5E16A4E6056D297AE8985EC6 /* AppGroupConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5953C6C52C7A29C1F105E8 /* AppGroupConstants.swift */; };
 		67986FEFF842C5BB697B7DB4 /* PrinterDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A20398F9C7302EBBC7F111 /* PrinterDetailView.swift */; };
+		68C138F277F9EA6014D123FC /* TunnelConfiguration+WgQuickConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D667D3C00C4EDE673602F9 /* TunnelConfiguration+WgQuickConfig.swift */; };
 		72918E272D79F0F303C82B0F /* TiskarnyWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4B9584190697059C098D256E /* TiskarnyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		74D0CBE2DA0E225BE1ACE46E /* WireGuardControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5434BB05B6DF2E91E6335D7F /* WireGuardControls.swift */; };
 		8465CDE833D4A1160500E91B /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47DF2DFEFFFB804F5AAC686 /* APIClient.swift */; };
 		8BCC802BD25F7D3B9BB30B9F /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A47DF2DFEFFFB804F5AAC686 /* APIClient.swift */; };
 		967C96A9FFC5FABD274D7975 /* PrinterListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12EC4B7485F3E8E0BAF15B10 /* PrinterListView.swift */; };
+		9AEA8745E88C36D4A996CA0E /* VpnKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3051856952D02B34B39C55FE /* VpnKeychain.swift */; };
 		A32E5E472E07B21C8A1AE363 /* DateCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49AE8F5B7AF83131E4DBB62 /* DateCoding.swift */; };
 		A90752E3BD29CC0CE7F56B0B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D0748A92FD7AEBD666B209 /* Models.swift */; };
+		BD480CE5F86B2E3F779A5EF5 /* TiskarnyTunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F2BD3DB64051B749C4CE412A /* TiskarnyTunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C3A1BC9CF37D359E14ECFF44 /* String+ArrayConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2BB65368F921E2D0F30B3DF /* String+ArrayConversion.swift */; };
 		C65C932ED32AC8A1B1E0F6F7 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1473C10B3D034130217562EE /* AppGroup.swift */; };
 		D79CD0B9529B3B72830FC6D4 /* TiskarnyWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 978802B37CBD0E37A9835BB2 /* TiskarnyWidgetBundle.swift */; };
 		D80FC08E6655304E9679147F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4FBDC9FEE03069B1682B6DF /* SettingsView.swift */; };
 		D878AB7C990F09FD22E1CCC1 /* AlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD367108F2408D69716567EA /* AlertsView.swift */; };
 		D9DE4C142803391AECDC48D9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2F9D64126E01C52615DD656F /* Assets.xcassets */; };
 		DA52E33E482B1B28ACC5C450 /* TiskarnyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630126BC672B206009285483 /* TiskarnyWidget.swift */; };
+		DB6CEF28D40826328D219E1C /* WireGuardKit in Frameworks */ = {isa = PBXBuildFile; productRef = E95678A7527046FD260C2276 /* WireGuardKit */; };
 		E409952807F3683CFB1FF6AE /* DateCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49AE8F5B7AF83131E4DBB62 /* DateCoding.swift */; };
+		E4BB9700A59FB990E09CD9F4 /* VpnKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3051856952D02B34B39C55FE /* VpnKeychain.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		297DA0D5AD19AF788AF938B6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8DC712FB125D132872DC5004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 01812B009EE4C963C33CBB59;
+			remoteInfo = TiskarnyTunnel;
+		};
 		6ACC556158C7F44F7338046F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8DC712FB125D132872DC5004 /* Project object */;
@@ -48,6 +68,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				72918E272D79F0F303C82B0F /* TiskarnyWidget.appex in Embed Foundation Extensions */,
+				BD480CE5F86B2E3F779A5EF5 /* TiskarnyTunnel.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -55,31 +76,71 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		05ABA2096E946A73F7086B63 /* Tiskarny.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tiskarny.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		05ABA2096E946A73F7086B63 /* Tiskarny.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Tiskarny.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0B5953C6C52C7A29C1F105E8 /* AppGroupConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupConstants.swift; sourceTree = "<group>"; };
 		12EC4B7485F3E8E0BAF15B10 /* PrinterListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterListView.swift; sourceTree = "<group>"; };
 		1473C10B3D034130217562EE /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		19D86DB03C86F98BAF81674D /* StatusStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusStyle.swift; sourceTree = "<group>"; };
+		1FA4D26631D4D41B352DAFA4 /* TiskarnyTunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TiskarnyTunnel.entitlements; sourceTree = "<group>"; };
 		28B50C6B0DB3AC86E4A9FC11 /* TiskarnyWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TiskarnyWidget.entitlements; sourceTree = "<group>"; };
 		2F9D64126E01C52615DD656F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3051856952D02B34B39C55FE /* VpnKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VpnKeychain.swift; sourceTree = "<group>"; };
 		450C999C9DCB43E756F5EE38 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
-		4B9584190697059C098D256E /* TiskarnyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TiskarnyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B9584190697059C098D256E /* TiskarnyWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TiskarnyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5434BB05B6DF2E91E6335D7F /* WireGuardControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireGuardControls.swift; sourceTree = "<group>"; };
 		57C2AF5EC9E8244477AB35A8 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		601FAE42D8E13C2CC3274F92 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		630126BC672B206009285483 /* TiskarnyWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiskarnyWidget.swift; sourceTree = "<group>"; };
 		696D9088BABDC50FD2988559 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		8F4D35AEF12F542FBD4C073F /* WireGuardLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireGuardLauncher.swift; sourceTree = "<group>"; };
+		72D667D3C00C4EDE673602F9 /* TunnelConfiguration+WgQuickConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TunnelConfiguration+WgQuickConfig.swift"; sourceTree = "<group>"; };
+		79A16BA5B8A73D927E5B4B93 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		8FE08BE21F3CB52C571328A8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		96A20398F9C7302EBBC7F111 /* PrinterDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrinterDetailView.swift; sourceTree = "<group>"; };
 		978802B37CBD0E37A9835BB2 /* TiskarnyWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiskarnyWidgetBundle.swift; sourceTree = "<group>"; };
+		A2B71D15C878FDA19CCF58A4 /* wireguard-apple */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "wireguard-apple"; path = "Vendor/wireguard-apple"; sourceTree = SOURCE_ROOT; };
 		A47DF2DFEFFFB804F5AAC686 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		A81608BE8F682E3F9BEE0932 /* Tiskarny.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tiskarny.entitlements; sourceTree = "<group>"; };
 		A8D0748A92FD7AEBD666B209 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		B4FBDC9FEE03069B1682B6DF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BD367108F2408D69716567EA /* AlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsView.swift; sourceTree = "<group>"; };
+		D30A146649C55B4965ECE6EC /* VpnManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VpnManager.swift; sourceTree = "<group>"; };
 		D49AE8F5B7AF83131E4DBB62 /* DateCoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateCoding.swift; sourceTree = "<group>"; };
+		E2BB65368F921E2D0F30B3DF /* String+ArrayConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+ArrayConversion.swift"; sourceTree = "<group>"; };
 		E85E8E146819DA7AA0D50931 /* TiskarnyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiskarnyApp.swift; sourceTree = "<group>"; };
+		F2BD3DB64051B749C4CE412A /* TiskarnyTunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TiskarnyTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		284ADFD615406AE7FE6D3C2F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C6C88A41F967E97ABB38A1D /* WireGuardKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		42DA30C95D0F3837E2CF6813 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB6CEF28D40826328D219E1C /* WireGuardKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
+		0EF2D5405E6E61DC5498749B /* VpnSupport */ = {
+			isa = PBXGroup;
+			children = (
+				0B5953C6C52C7A29C1F105E8 /* AppGroupConstants.swift */,
+				E2BB65368F921E2D0F30B3DF /* String+ArrayConversion.swift */,
+				72D667D3C00C4EDE673602F9 /* TunnelConfiguration+WgQuickConfig.swift */,
+				3051856952D02B34B39C55FE /* VpnKeychain.swift */,
+			);
+			path = VpnSupport;
+			sourceTree = "<group>";
+		};
 		148F14CFD1882C4C6C81886C /* Shared */ = {
 			isa = PBXGroup;
 			children = (
@@ -91,10 +152,21 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		29B60D7284D39641548B5C65 /* TiskarnyTunnel */ = {
+			isa = PBXGroup;
+			children = (
+				8FE08BE21F3CB52C571328A8 /* Info.plist */,
+				79A16BA5B8A73D927E5B4B93 /* PacketTunnelProvider.swift */,
+				1FA4D26631D4D41B352DAFA4 /* TiskarnyTunnel.entitlements */,
+			);
+			path = TiskarnyTunnel;
+			sourceTree = "<group>";
+		};
 		429FBFAB3F36F342A30D4E8B /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				05ABA2096E946A73F7086B63 /* Tiskarny.app */,
+				F2BD3DB64051B749C4CE412A /* TiskarnyTunnel.appex */,
 				4B9584190697059C098D256E /* TiskarnyWidget.appex */,
 			);
 			name = Products;
@@ -108,18 +180,29 @@
 				450C999C9DCB43E756F5EE38 /* SessionStore.swift */,
 				A81608BE8F682E3F9BEE0932 /* Tiskarny.entitlements */,
 				E85E8E146819DA7AA0D50931 /* TiskarnyApp.swift */,
-				8F4D35AEF12F542FBD4C073F /* WireGuardLauncher.swift */,
+				D30A146649C55B4965ECE6EC /* VpnManager.swift */,
 				EE34C1985CA0758ACCDA76D9 /* Views */,
 			);
 			path = Tiskarny;
 			sourceTree = "<group>";
 		};
+		61237C7E41FA362EDFAF864B /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				A2B71D15C878FDA19CCF58A4 /* wireguard-apple */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
 		D203FF48E8C76346D727F332 = {
 			isa = PBXGroup;
 			children = (
+				61237C7E41FA362EDFAF864B /* Packages */,
 				148F14CFD1882C4C6C81886C /* Shared */,
 				4C4E8EF7CDA2155E46BE04B3 /* Tiskarny */,
+				29B60D7284D39641548B5C65 /* TiskarnyTunnel */,
 				E1187FACD3C76812D3AC7C67 /* TiskarnyWidget */,
+				0EF2D5405E6E61DC5498749B /* VpnSupport */,
 				429FBFAB3F36F342A30D4E8B /* Products */,
 			);
 			sourceTree = "<group>";
@@ -144,6 +227,7 @@
 				12EC4B7485F3E8E0BAF15B10 /* PrinterListView.swift */,
 				B4FBDC9FEE03069B1682B6DF /* SettingsView.swift */,
 				19D86DB03C86F98BAF81674D /* StatusStyle.swift */,
+				5434BB05B6DF2E91E6335D7F /* WireGuardControls.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -151,21 +235,44 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		01812B009EE4C963C33CBB59 /* TiskarnyTunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8742E842ACE5E88DBE3D6AF /* Build configuration list for PBXNativeTarget "TiskarnyTunnel" */;
+			buildPhases = (
+				84A1D40094019EEC011194A7 /* Build WireGuardGo */,
+				965F8413F9C2EC789E70E727 /* Sources */,
+				284ADFD615406AE7FE6D3C2F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TiskarnyTunnel;
+			packageProductDependencies = (
+				092C3F4A5A374107F42AEAC7 /* WireGuardKit */,
+			);
+			productName = TiskarnyTunnel;
+			productReference = F2BD3DB64051B749C4CE412A /* TiskarnyTunnel.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		26B4916C8EC7D5338029C487 /* Tiskarny */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7DFE6205DE8D3BB204CA80B5 /* Build configuration list for PBXNativeTarget "Tiskarny" */;
 			buildPhases = (
 				E722E203837B5C17C64C4BCC /* Sources */,
 				D10D484C14119236D699FA58 /* Resources */,
+				42DA30C95D0F3837E2CF6813 /* Frameworks */,
 				DED99D801BFC2904B3BBD106 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				D8643635AB44D6E55B28AA2D /* PBXTargetDependency */,
+				1FBDAA3399C8BC8D5A133836 /* PBXTargetDependency */,
 			);
 			name = Tiskarny;
 			packageProductDependencies = (
+				E95678A7527046FD260C2276 /* WireGuardKit */,
 			);
 			productName = Tiskarny;
 			productReference = 05ABA2096E946A73F7086B63 /* Tiskarny.app */;
@@ -195,7 +302,18 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2720;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					01812B009EE4C963C33CBB59 = {
+						DevelopmentTeam = "";
+					};
+					26B4916C8EC7D5338029C487 = {
+						DevelopmentTeam = "";
+					};
+					6127DC0A624D3AAFC1A4AC7B = {
+						DevelopmentTeam = "";
+					};
+				};
 			};
 			buildConfigurationList = 182839D4CD3D25CD92BD221E /* Build configuration list for PBXProject "Tiskarny" */;
 			developmentRegion = en;
@@ -206,6 +324,9 @@
 			);
 			mainGroup = D203FF48E8C76346D727F332;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				68310204CF812B6E69EB0F1B /* XCLocalSwiftPackageReference "Vendor/wireguard-apple" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 429FBFAB3F36F342A30D4E8B /* Products */;
 			projectDirPath = "";
@@ -213,6 +334,7 @@
 			targets = (
 				26B4916C8EC7D5338029C487 /* Tiskarny */,
 				6127DC0A624D3AAFC1A4AC7B /* TiskarnyWidget */,
+				01812B009EE4C963C33CBB59 /* TiskarnyTunnel */,
 			);
 		};
 /* End PBXProject section */
@@ -228,7 +350,41 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		84A1D40094019EEC011194A7 /* Build WireGuardGo */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build WireGuardGo";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nexport PATH=\"/opt/homebrew/bin:/usr/local/go/bin:$PATH\"\nif ! command -v go >/dev/null; then\n  echo \"error: Go is required to build WireGuard. Install with: brew install go\"\n  exit 1\nfi\nROOT=\"${SRCROOT}/Vendor/wireguard-apple/Sources/WireGuardKitGo\"\nmake -C \"$ROOT\" \\\n  PLATFORM_NAME=\"${PLATFORM_NAME}\" \\\n  SDKROOT=\"${SDKROOT}\" \\\n  ARCHS=\"${ARCHS}\" \\\n  CONFIGURATION_BUILD_DIR=\"${CONFIGURATION_BUILD_DIR}\" \\\n  CONFIGURATION_TEMP_DIR=\"${CONFIGURATION_TEMP_DIR}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
+		965F8413F9C2EC789E70E727 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E16A4E6056D297AE8985EC6 /* AppGroupConstants.swift in Sources */,
+				5857484565FB4059A59CF62E /* PacketTunnelProvider.swift in Sources */,
+				C3A1BC9CF37D359E14ECFF44 /* String+ArrayConversion.swift in Sources */,
+				0B01756BB057653F4404E0B5 /* TunnelConfiguration+WgQuickConfig.swift in Sources */,
+				E4BB9700A59FB990E09CD9F4 /* VpnKeychain.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E722E203837B5C17C64C4BCC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -236,6 +392,7 @@
 				8465CDE833D4A1160500E91B /* APIClient.swift in Sources */,
 				D878AB7C990F09FD22E1CCC1 /* AlertsView.swift in Sources */,
 				2D6ED2ADC5CBBA1BDB9BCBC5 /* AppGroup.swift in Sources */,
+				310DD21586BA526E55F4F989 /* AppGroupConstants.swift in Sources */,
 				E409952807F3683CFB1FF6AE /* DateCoding.swift in Sources */,
 				3A34543D1A97BE1B9AC72E27 /* LoginView.swift in Sources */,
 				A90752E3BD29CC0CE7F56B0B /* Models.swift in Sources */,
@@ -244,8 +401,12 @@
 				4390D79554FF84FC779D94D4 /* SessionStore.swift in Sources */,
 				D80FC08E6655304E9679147F /* SettingsView.swift in Sources */,
 				35F92DDE0D6EF2519A12790B /* StatusStyle.swift in Sources */,
+				479D9ABFBAE4E4101289D171 /* String+ArrayConversion.swift in Sources */,
 				3430FBF36FA8526DA845BE03 /* TiskarnyApp.swift in Sources */,
-				41D41A2642E8DFC7F62015C1 /* WireGuardLauncher.swift in Sources */,
+				68C138F277F9EA6014D123FC /* TunnelConfiguration+WgQuickConfig.swift in Sources */,
+				9AEA8745E88C36D4A996CA0E /* VpnKeychain.swift in Sources */,
+				03E48243D1A1AD83740B0596 /* VpnManager.swift in Sources */,
+				74D0CBE2DA0E225BE1ACE46E /* WireGuardControls.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,6 +426,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1FBDAA3399C8BC8D5A133836 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 01812B009EE4C963C33CBB59 /* TiskarnyTunnel */;
+			targetProxy = 297DA0D5AD19AF788AF938B6 /* PBXContainerItemProxy */;
+		};
 		D8643635AB44D6E55B28AA2D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6127DC0A624D3AAFC1A4AC7B /* TiskarnyWidget */;
@@ -307,11 +473,11 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_BITCODE = NO;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -321,12 +487,11 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -340,14 +505,33 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Tiskarny/Tiskarny.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = 5VL45NGMHA;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Tiskarny/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		514DE3C3DEDD9D3CF608A466 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TiskarnyTunnel/TiskarnyTunnel.entitlements;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TiskarnyTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny.network;
+				PRODUCT_MODULE_NAME = TiskarnyTunnel;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -357,14 +541,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = TiskarnyWidget/TiskarnyWidget.entitlements;
-				DEVELOPMENT_TEAM = 5VL45NGMHA;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TiskarnyWidget/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -377,13 +557,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Tiskarny/Tiskarny.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = 5VL45NGMHA;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Tiskarny/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -424,11 +606,11 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_BITCODE = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -444,16 +626,32 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B94F67D69573EEC42726E917 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TiskarnyTunnel/TiskarnyTunnel.entitlements;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TiskarnyTunnel/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(inherited) $(CONFIGURATION_BUILD_DIR)";
+				OTHER_LDFLAGS = "$(inherited)";
+				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny.network;
+				PRODUCT_MODULE_NAME = TiskarnyTunnel;
+				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -462,14 +660,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = TiskarnyWidget/TiskarnyWidget.entitlements;
-				DEVELOPMENT_TEAM = 5VL45NGMHA;
+				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TiskarnyWidget/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = cz.samek.tiskarny.widget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -497,6 +691,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		A8742E842ACE5E88DBE3D6AF /* Build configuration list for PBXNativeTarget "TiskarnyTunnel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B94F67D69573EEC42726E917 /* Debug */,
+				514DE3C3DEDD9D3CF608A466 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		E9868D48903165390D88667C /* Build configuration list for PBXNativeTarget "TiskarnyWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -507,6 +710,24 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		68310204CF812B6E69EB0F1B /* XCLocalSwiftPackageReference "Vendor/wireguard-apple" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "Vendor/wireguard-apple";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		092C3F4A5A374107F42AEAC7 /* WireGuardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WireGuardKit;
+		};
+		E95678A7527046FD260C2276 /* WireGuardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WireGuardKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8DC712FB125D132872DC5004 /* Project object */;
 }

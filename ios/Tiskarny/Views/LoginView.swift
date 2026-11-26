@@ -2,8 +2,8 @@ import SwiftUI
 
 struct LoginView: View {
     @EnvironmentObject private var session: SessionStore
+    @ObservedObject private var vpn = VpnManager.shared
     @State private var password = ""
-    @State private var wireGuardHint: String?
 
     var body: some View {
         NavigationStack {
@@ -15,22 +15,15 @@ struct LoginView: View {
                         .keyboardType(.URL)
                     SecureField("Heslo správce", text: $password)
                 } footer: {
-                    Text("Použijte adresu dostupnou přes WireGuard, např. http://192.168.1.10:5080")
+                    Text("Přes WireGuard, včetně http:// — např. http://192.168.0.10:5080. Po prvním přihlášení povolte přístup k lokální síti.")
                 }
 
                 Section {
-                    Button {
-                        WireGuardLauncher.open { wireGuardHint = $0 }
-                    } label: {
-                        Label("Zapnout WireGuard", systemImage: "lock.shield")
-                    }
-                    if let wireGuardHint {
-                        Text(wireGuardHint)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    WireGuardToggleRow(vpn: vpn)
+                } header: {
+                    Text("VPN")
                 } footer: {
-                    Text("Tlačítko spustí Spoustovač „\(WireGuardLauncher.shortcutName)“. Název musí sedět přesně. Když zkratka na iPhonu VPN nepřipojí, otevřete ji ve Spoustovačích a u akce VPN znovu vyberte tunel (musí existovat v app WireGuard na telefonu).")
+                    Text("Přepínač zapne vestavěný WireGuard bez opuštění app. Konfiguraci .conf nastavíte po přihlášení v Nastavení (nebo nejdřív naimportujte, pokud už máte VPN profil).")
                 }
 
                 if let error = session.errorMessage {

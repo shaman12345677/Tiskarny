@@ -9,8 +9,12 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
+    ENABLE_BITCODE: "NO"
+packages:
+  WireGuardKit:
+    path: Vendor/wireguard-apple
 targets:
   Tiskarny:
     type: application
@@ -18,6 +22,7 @@ targets:
     sources:
       - path: Tiskarny
       - path: Shared
+      - path: VpnSupport
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cz.samek.tiskarny
@@ -26,9 +31,15 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_TEAM: ""
+        OTHER_LDFLAGS: "$(inherited)"
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(CONFIGURATION_BUILD_DIR)"
     dependencies:
       - target: TiskarnyWidget
         embed: true
+      - target: TiskarnyTunnel
+        embed: true
+      - package: WireGuardKit
+        product: WireGuardKit
     scheme:
       testTargets: []
   TiskarnyWidget:
@@ -46,11 +57,49 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
         DEVELOPMENT_TEAM: ""
     dependencies: []
+  TiskarnyTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TiskarnyTunnel
+      - path: VpnSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cz.samek.tiskarny.network
+        INFOPLIST_FILE: TiskarnyTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TiskarnyTunnel/TiskarnyTunnel.entitlements
+        GENERATE_INFOPLIST_FILE: false
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        DEVELOPMENT_TEAM: ""
+        OTHER_LDFLAGS: "$(inherited)"
+        PRODUCT_MODULE_NAME: TiskarnyTunnel
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(CONFIGURATION_BUILD_DIR)"
+    dependencies:
+      - package: WireGuardKit
+        product: WireGuardKit
+    preBuildScripts:
+      - name: Build WireGuardGo
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          export PATH="/opt/homebrew/bin:/usr/local/go/bin:$PATH"
+          if ! command -v go >/dev/null; then
+            echo "error: Go is required to build WireGuard. Install with: brew install go"
+            exit 1
+          fi
+          ROOT="${SRCROOT}/Vendor/wireguard-apple/Sources/WireGuardKitGo"
+          make -C "$ROOT" \
+            PLATFORM_NAME="${PLATFORM_NAME}" \
+            SDKROOT="${SDKROOT}" \
+            ARCHS="${ARCHS}" \
+            CONFIGURATION_BUILD_DIR="${CONFIGURATION_BUILD_DIR}" \
+            CONFIGURATION_TEMP_DIR="${CONFIGURATION_TEMP_DIR}"
 schemes:
   Tiskarny:
     build:
       targets:
         Tiskarny: all
         TiskarnyWidget: all
+        TiskarnyTunnel: all
     run:
       config: Debug

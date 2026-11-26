@@ -2,3 +2,6 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 .swiftpm/
+Vendor/wireguard-apple/Sources/WireGuardKitGo/.deps/
+Vendor/wireguard-apple/Sources/WireGuardKitGo/*.a
+Vendor/wireguard-apple/Sources/WireGuardKitGo/*.o

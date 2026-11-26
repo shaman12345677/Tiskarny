@@ -2,10 +2,21 @@ import SwiftUI
 
 struct PrinterListView: View {
     @EnvironmentObject private var session: SessionStore
+    @ObservedObject private var vpn = VpnManager.shared
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    WireGuardToggleRow(vpn: vpn)
+                }
+
+                if session.errorMessage != nil {
+                    Section {
+                        ConnectionProblemBanner()
+                    }
+                }
+
                 if let summary = session.summary {
                     Section {
                         HStack {
@@ -26,6 +37,11 @@ struct PrinterListView: View {
                 }
             }
             .navigationTitle("Tiskárny")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    WireGuardToolbarButton()
+                }
+            }
             .navigationDestination(for: UUID.self) { id in
                 PrinterDetailView(printerId: id)
             }
@@ -36,8 +52,11 @@ struct PrinterListView: View {
                 }
             }
             .task {
-                if session.printers.isEmpty {
-                    await session.refreshAll()
+                await session.refreshAll()
+            }
+            .onChange(of: vpn.status) { _, status in
+                if status == .connected {
+                    Task { await session.refreshAll() }
                 }
             }
         }

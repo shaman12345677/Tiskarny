@@ -22,6 +22,11 @@ struct AlertsView: View {
                 .padding(.vertical, 2)
             }
             .navigationTitle("Události")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    WireGuardToolbarButton()
+                }
+            }
             .refreshable { await session.refreshAll() }
             .overlay {
                 if session.alerts.isEmpty && !session.isLoading {
