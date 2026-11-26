@@ -120,6 +120,19 @@ button:disabled { opacity: .65; cursor: progress; }
 }
 .flash.err { background: var(--err-bg); color: var(--err); }
 
+.inline-status {
+  margin: .35rem 0 0;
+  padding: .65rem .8rem;
+  border-radius: 10px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: .95rem;
+}
+.inline-status.err {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

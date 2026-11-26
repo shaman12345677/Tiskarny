@@ -69,10 +69,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
 
         await db.SaveChangesAsync(ct);
         var result = await updates.CheckNowAsync(manual: true, ct);
-        if (result.Ok)
-            TempData["Ok"] = result.Detail;
-        else
-            TempData["Chyba"] = result.Detail;
+        TempData["UpdateCheck"] = result.Detail;
+        TempData["UpdateCheckOk"] = result.Ok ? "1" : "0";
         return RedirectToPage();
     }
 

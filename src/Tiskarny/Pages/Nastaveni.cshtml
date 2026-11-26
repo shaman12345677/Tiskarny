@@ -5,7 +5,7 @@
 }
 <section class="panel">
     <h2>Kontrola a upozornění</h2>
-    <form method="post" asp-page-handler="Ulozit" class="fields">
+    <form method="post" asp-page-handler="Ulozit" class="fields" data-busy>
         <div asp-validation-summary="ModelOnly" class="validation"></div>
         <div class="row-2">
             <label>
@@ -139,6 +139,11 @@
             <button class="secondary" type="submit" asp-page-handler="ZkontrolovatAktualizaci" data-label="Kontroluji…">Zkontrolovat aktualizaci</button>
             <button class="secondary" type="submit" asp-page-handler="ZkusitEmail" data-label="Odesílám…">Poslat zkušební e-mail</button>
         </div>
+        @if (TempData["UpdateCheck"] is string updateCheck)
+        {
+            var updateOk = TempData["UpdateCheckOk"] as string == "1";
+            <p class="inline-status @(updateOk ? "" : "err")" role="@(updateOk ? "status" : "alert")">@updateCheck</p>
+        }
     </form>
 </section>
 
