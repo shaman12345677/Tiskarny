@@ -10,6 +10,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PrinterAlert> Alerts => Set<PrinterAlert>();
     public DbSet<PageMonth> PageMonths => Set<PageMonth>();
     public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,10 +74,35 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             entity.Property(s => s.Key).HasMaxLength(80);
             entity.Property(s => s.Value).HasMaxLength(4000);
         });
+
+        modelBuilder.Entity<ApiToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Id).ValueGeneratedNever();
+            entity.Property(t => t.TokenHash).HasMaxLength(128);
+            entity.Property(t => t.Label).HasMaxLength(80);
+            entity.HasIndex(t => t.TokenHash).IsUnique();
+            entity.HasIndex(t => t.ExpiresUtc);
+        });
     }
 
     public static void UpgradeSchema(AppDb db)
     {
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS "ApiTokens" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_ApiTokens" PRIMARY KEY,
+                "TokenHash" TEXT NOT NULL,
+                "Label" TEXT NULL,
+                "CreatedUtc" TEXT NOT NULL,
+                "ExpiresUtc" TEXT NOT NULL,
+                "LastUsedUtc" TEXT NULL
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_ApiTokens_TokenHash" ON "ApiTokens" ("TokenHash");
+            """);
         db.Database.ExecuteSqlRaw(
             """
             CREATE TABLE IF NOT EXISTS "PageMonths" (

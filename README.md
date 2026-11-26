@@ -38,6 +38,22 @@ powershell -ExecutionPolicy Bypass -File .\odinstalace.ps1
 
 Přidejte `-SmazatData`, pokud se má smazat i databáze v `C:\ProgramData\Tiskarny`. Jinak při další instalaci zůstanou tiskárny, heslo i historie.
 
+## iOS app (WireGuard)
+
+Ve složce [`ios/`](ios/) je osobní SwiftUI aplikace a widget. Přístup na server je přes **WireGuard** (VPN do školní sítě).
+
+1. Na serveru nastavte **Veřejnou adresu** na IP/port dostupný přes VPN, např. `http://192.168.1.10:5080`.
+2. V Xcode otevřete `ios/Tiskarny.xcodeproj`, nastavte svůj Team / Bundle ID, zapněte App Group `group.cz.samek.tiskarny`.
+3. V app zadejte stejnou URL a heslo správce. Widget ukazuje shrnutí stavu na ploše.
+
+API (Bearer token po `POST /api/login`):
+
+- `GET /api/summary` — počty chyb / varování / offline
+- `GET /api/printers` — seznam
+- `GET /api/printers/{id}` — detail + toner + poslední události
+- `GET /api/alerts` — feed událostí
+- `POST /api/logout` — zneplatní token
+
 ## Automatické aktualizace
 
 Repo je soukromé. Služba jednou po startu (asi po 2 minutách) a pak **jednou denně** zkontroluje GitHub Releases. Když najde novější verzi, stáhne zip, zastaví službu, nahradí soubory v `C:\Program Files\Tiskarny` a znovu ji spustí. Data v `C:\ProgramData\Tiskarny` se nemění.

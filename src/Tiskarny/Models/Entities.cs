@@ -77,3 +77,13 @@ public sealed class Setting
     public string Key { get; set; } = "";
     public string Value { get; set; } = "";
 }
+
+public sealed class ApiToken
+{
+    public Guid Id { get; set; }
+    public string TokenHash { get; set; } = "";
+    public string? Label { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? LastUsedUtc { get; set; }
+}

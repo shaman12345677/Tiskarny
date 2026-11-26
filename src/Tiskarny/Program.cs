@@ -1,8 +1,10 @@
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Tiskarny.Api;
 using Tiskarny.Data;
 using Tiskarny.Logging;
 using Tiskarny.Services;
@@ -44,6 +46,7 @@ builder.Services.AddDataProtection()
 builder.Services.AddDbContext<AppDb>(options =>
     options.UseSqlite($"Data Source={paths.DatabasePath};Cache=Shared;Default Timeout=10"));
 builder.Services.AddScoped<SettingsStore>();
+builder.Services.AddScoped<ApiTokenService>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<SnmpProbe>();
 builder.Services.AddSingleton<NetworkScanner>();
@@ -53,7 +56,8 @@ builder.Services.AddHostedService<PrinterPoller>();
 builder.Services.AddSingleton<UpdateChecker>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());
 builder.Services.AddMemoryCache();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/prihlaseni";
@@ -64,11 +68,35 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
-    });
+        options.Events.OnRedirectToLogin = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/api"))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            }
+
+            ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/api"))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+
+            ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+    })
+    .AddScheme<AuthenticationSchemeOptions, BearerAuthHandler>(BearerAuth.Scheme, _ => { });
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
+        .AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme, BearerAuth.Scheme)
         .Build();
 });
 builder.Services.AddRazorPages();
@@ -111,6 +139,13 @@ app.Use(async (ctx, next) =>
     var db = ctx.RequestServices.GetRequiredService<AppDb>();
     if (!await setup.IsConfiguredAsync(db, ctx.RequestAborted))
     {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await ctx.Response.WriteAsJsonAsync(new { error = "Aplikace ještě není nastavená." });
+            return;
+        }
+
         ctx.Response.Redirect("/prvni-spusteni");
         return;
     }
@@ -119,11 +154,13 @@ app.Use(async (ctx, next) =>
 });
 app.UseAuthorization();
 app.UseAntiforgery();
+ApiEndpoints.Map(app);
 app.MapRazorPages();
 app.Run();
 
 static bool IsOpen(PathString path) =>
     path.StartsWithSegments("/prvni-spusteni")
+    || path.StartsWithSegments("/api/login")
     || path.StartsWithSegments("/css")
     || path.StartsWithSegments("/favicon.svg")
     || path.StartsWithSegments("/chyba");

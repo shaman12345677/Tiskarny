@@ -298,4 +298,15 @@ public class MailPolicyTests
         Assert.Equal(MailPolicy.CategoryWarning, MailPolicy.CategoryOf("warning", "lowPaper"));
         Assert.Equal(MailPolicy.CategoryWarning, MailPolicy.CategoryOf("warning", "toner|1|Black", "toner"));
     }
+
+    [Fact]
+    public void ApiTokenHashIsStableAndDistinct()
+    {
+        var a = ApiTokenService.Hash("tk_abc");
+        var b = ApiTokenService.Hash("tk_abc");
+        var c = ApiTokenService.Hash("tk_xyz");
+        Assert.Equal(a, b);
+        Assert.NotEqual(a, c);
+        Assert.Equal(64, a.Length);
+    }
 }
