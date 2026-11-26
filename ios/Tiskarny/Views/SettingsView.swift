@@ -17,9 +17,21 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("Stav tiskáren je dostupný jen když je zapnutý WireGuard (VPN do školní sítě). Widget se obnoví při otevření app a na pozadí.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    TextField("Název Spoustovače", text: Binding(
+                        get: { WireGuardLauncher.shortcutName },
+                        set: { WireGuardLauncher.shortcutName = $0 }
+                    ))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    Button {
+                        WireGuardLauncher.open()
+                    } label: {
+                        Label("Zapnout WireGuard", systemImage: "lock.shield")
+                    }
+                } header: {
+                    Text("WireGuard")
+                } footer: {
+                    Text("Ve Spoustovači vytvořte zkratku se stejným názvem, která zapne váš WireGuard tunel. Bez ní se otevře Nastavení → VPN. Stav tiskáren funguje jen přes VPN.")
                 }
 
                 Section {

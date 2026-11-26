@@ -29,22 +29,7 @@ struct APIClient: Sendable {
     var baseURL: URL
     var token: String?
 
-    private static let decoder: JSONDecoder = {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom(Self.decodeDate)
-        decoder.keyDecodingStrategy = .useDefaultKeys
-        return decoder
-    }()
-
-    private static func decodeDate(_ decoder: Decoder) throws -> Date {
-        let container = try decoder.singleValueContainer()
-        let text = try container.decode(String.self)
-        if let date = ISO8601DateFormatter.fractional.date(from: text)
-            ?? ISO8601DateFormatter.standard.date(from: text) {
-            return date
-        }
-        throw DecodingError.dataCorruptedError(in: container, debugDescription: "Bad date \(text)")
-    }
+    private static let decoder = JSONDecoder.iso8601
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()

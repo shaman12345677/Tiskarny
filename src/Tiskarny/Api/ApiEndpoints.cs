@@ -10,14 +10,16 @@ public static class ApiEndpoints
 {
     public static void Map(WebApplication app)
     {
-        var api = app.MapGroup("/api").DisableAntiforgery();
+        var api = app.MapGroup("/api")
+            .DisableAntiforgery()
+            .RequireAuthorization(BearerAuth.Policy);
 
         api.MapPost("/login", LoginAsync).AllowAnonymous();
-        api.MapPost("/logout", LogoutAsync).RequireAuthorization();
-        api.MapGet("/summary", SummaryAsync).RequireAuthorization();
-        api.MapGet("/printers", PrintersAsync).RequireAuthorization();
-        api.MapGet("/printers/{id:guid}", PrinterAsync).RequireAuthorization();
-        api.MapGet("/alerts", AlertsAsync).RequireAuthorization();
+        api.MapPost("/logout", LogoutAsync);
+        api.MapGet("/summary", SummaryAsync);
+        api.MapGet("/printers", PrintersAsync);
+        api.MapGet("/printers/{id:guid}", PrinterAsync);
+        api.MapGet("/alerts", AlertsAsync);
     }
 
     private static async Task<IResult> LoginAsync(

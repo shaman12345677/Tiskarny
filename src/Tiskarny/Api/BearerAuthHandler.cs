@@ -9,8 +9,12 @@ namespace Tiskarny.Api;
 public static class BearerAuth
 {
     public const string Scheme = "Bearer";
+    public const string Policy = "ApiBearer";
 }
 
+/// <summary>
+/// Challenge bez WWW-Authenticate — jinak mobilní Safari stáhne prázdný document.txt.
+/// </summary>
 public sealed class BearerAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
@@ -39,5 +43,12 @@ public sealed class BearerAuthHandler(
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, BearerAuth.Scheme);
         return AuthenticateResult.Success(ticket);
+    }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status401Unauthorized;
+        Response.ContentType = "application/json; charset=utf-8";
+        return Response.WriteAsync("""{"error":"Neplatný nebo chybějící token."}""");
     }
 }

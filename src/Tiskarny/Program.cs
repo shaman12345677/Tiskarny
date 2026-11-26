@@ -94,10 +94,14 @@ builder.Services
     .AddScheme<AuthenticationSchemeOptions, BearerAuthHandler>(BearerAuth.Scheme, _ => { });
 builder.Services.AddAuthorization(options =>
 {
-    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+    // Jen cookie — Bearer v fallbacku posílá WWW-Authenticate a Safari na iPhonu
+    // místo přihlášení stáhne prázdný document.txt.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser()
-        .AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme, BearerAuth.Scheme)
         .Build();
+    options.AddPolicy(BearerAuth.Policy, policy =>
+        policy.AddAuthenticationSchemes(BearerAuth.Scheme)
+            .RequireAuthenticatedUser());
 });
 builder.Services.AddRazorPages();
 

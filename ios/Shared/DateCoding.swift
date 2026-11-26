@@ -1,30 +1,25 @@
 import Foundation
 
-extension ISO8601DateFormatter {
-    static let standard: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
-
-    static let fractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
+enum DateCoding {
+    nonisolated static func decodeISO8601(_ decoder: Decoder) throws -> Date {
+        let container = try decoder.singleValueContainer()
+        let text = try container.decode(String.self)
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        if let date = withFraction.date(from: text) ?? plain.date(from: text) {
+            return date
+        }
+        throw DecodingError.dataCorruptedError(in: container, debugDescription: "Bad date \(text)")
+    }
 }
 
 extension JSONDecoder {
     static var iso8601: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let text = try container.decode(String.self)
-            if let date = ISO8601DateFormatter.fractional.date(from: text)
-                ?? ISO8601DateFormatter.standard.date(from: text) {
-                return date
-            }
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Bad date \(text)")
+        decoder.dateDecodingStrategy = .custom { @Sendable decoder in
+            try DateCoding.decodeISO8601(decoder)
         }
         return decoder
     }
