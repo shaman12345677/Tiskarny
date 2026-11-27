@@ -7,12 +7,14 @@ using Tiskarny.Services;
 
 namespace Tiskarny.Pages;
 
-public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mailer, AppPaths paths, UpdateChecker updates) : PageModel
+public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mailer, ApnsPusher apns, AppPaths paths, UpdateChecker updates) : PageModel
 {
     public AppPaths Paths { get; } = paths;
     public string AppVersion { get; private set; } = UpdateChecker.CurrentVersionText();
     public bool HasSmtpPassword { get; private set; }
     public bool HasUpdateToken { get; private set; }
+    public bool HasApnsKey { get; private set; }
+    public int PushDeviceCount { get; private set; }
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -27,8 +29,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!TryApply(out var error))
         {
             ModelState.AddModelError(string.Empty, error);
-            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
-            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+            ReloadFlags();
             return Page();
         }
 
@@ -42,8 +43,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!TryApply(out var error))
         {
             ModelState.AddModelError(string.Empty, error);
-            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
-            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+            ReloadFlags();
             return Page();
         }
 
@@ -57,13 +57,32 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostZkusitPushAsync(CancellationToken ct)
+    {
+        if (!TryApply(out var error))
+        {
+            ModelState.AddModelError(string.Empty, error);
+            ReloadFlags();
+            return Page();
+        }
+
+        await db.SaveChangesAsync(ct);
+        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Zkušební push pro widget Tiskárny.", MailPolicy.CategoryWarning);
+        var summary = new Api.SummaryDto(0, 1, 0, 0, 1, "—", UpdateChecker.CurrentVersionText());
+        var result = await apns.SendAsync([sample], settings, summary, ct, ignoreFilters: true);
+        if (result.Ok)
+            TempData["Ok"] = result.Detail;
+        else
+            TempData["Chyba"] = result.Detail;
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostZkontrolovatAktualizaciAsync(CancellationToken ct)
     {
         if (!TryApply(out var error))
         {
             ModelState.AddModelError(string.Empty, error);
-            HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
-            HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+            ReloadFlags();
             return Page();
         }
 
@@ -71,7 +90,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         var result = await updates.CheckNowAsync(manual: true, ct);
         TempData["UpdateCheck"] = result.Detail;
         TempData["UpdateCheckOk"] = result.Ok ? "1" : "0";
-        return RedirectToPage();
+        // Zůstat u sekce Aktualizace (ne skok na začátek stránky).
+        return Redirect("/nastaveni#aktualizace");
     }
 
     public async Task<IActionResult> OnPostHesloAsync(CancellationToken ct)
@@ -106,8 +126,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     private void Load()
     {
         AppVersion = UpdateChecker.CurrentVersionText();
-        HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
-        HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+        ReloadFlags();
         Input = new InputModel
         {
             IntervalSeconds = settings.GetInt(SettingKeys.Interval, 60),
@@ -130,10 +149,24 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             MailWindowEnabled = settings.Get(SettingKeys.MailWindowEnabled, "0") == "1",
             MailWindowStart = settings.Get(SettingKeys.MailWindowStart, "06:00"),
             MailWindowEnd = settings.Get(SettingKeys.MailWindowEnd, "22:00"),
+            ApnsEnabled = settings.Get(SettingKeys.ApnsEnabled, "0") == "1",
+            ApnsKeyId = settings.Get(SettingKeys.ApnsKeyId),
+            ApnsTeamId = settings.Get(SettingKeys.ApnsTeamId),
+            ApnsBundleId = settings.Get(SettingKeys.ApnsBundleId, "cz.samek.tiskarny"),
+            ApnsProduction = settings.Get(SettingKeys.ApnsProduction, "0") == "1",
+            ApnsKeyP8 = HasApnsKey ? MailPolicy.SecretMask : "",
             UpdateEnabled = settings.Get(SettingKeys.UpdateEnabled, "1") == "1",
             UpdateRepo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny"),
             UpdateToken = HasUpdateToken ? MailPolicy.SecretMask : ""
         };
+    }
+
+    private void ReloadFlags()
+    {
+        HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
+        HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
+        HasApnsKey = !string.IsNullOrEmpty(settings.Get(SettingKeys.ApnsKeyP8));
+        PushDeviceCount = db.PushDevices.Count();
     }
 
     private bool TryApply(out string error)
@@ -192,6 +225,13 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         settings.Set(SettingKeys.MailWindowEnabled, Input.MailWindowEnabled ? "1" : "0");
         settings.Set(SettingKeys.MailWindowStart, string.IsNullOrWhiteSpace(Input.MailWindowStart) ? "06:00" : Input.MailWindowStart.Trim());
         settings.Set(SettingKeys.MailWindowEnd, string.IsNullOrWhiteSpace(Input.MailWindowEnd) ? "22:00" : Input.MailWindowEnd.Trim());
+        settings.Set(SettingKeys.ApnsEnabled, Input.ApnsEnabled ? "1" : "0");
+        settings.Set(SettingKeys.ApnsKeyId, (Input.ApnsKeyId ?? "").Trim());
+        settings.Set(SettingKeys.ApnsTeamId, (Input.ApnsTeamId ?? "").Trim());
+        settings.Set(SettingKeys.ApnsBundleId, string.IsNullOrWhiteSpace(Input.ApnsBundleId) ? "cz.samek.tiskarny" : Input.ApnsBundleId.Trim());
+        settings.Set(SettingKeys.ApnsProduction, Input.ApnsProduction ? "1" : "0");
+        if (!MailPolicy.IsSecretMask(Input.ApnsKeyP8))
+            settings.Set(SettingKeys.ApnsKeyP8, (Input.ApnsKeyP8 ?? "").Trim());
         settings.Set(SettingKeys.UpdateEnabled, Input.UpdateEnabled ? "1" : "0");
         settings.Set(SettingKeys.UpdateRepo, string.IsNullOrWhiteSpace(repo) ? "shaman12345677/Tiskarny" : repo);
         if (!MailPolicy.IsSecretMask(Input.UpdateToken))
@@ -246,6 +286,17 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
 
         [MaxLength(8)]
         public string? MailWindowEnd { get; set; } = "22:00";
+
+        public bool ApnsEnabled { get; set; }
+        [MaxLength(32)]
+        public string? ApnsKeyId { get; set; }
+        [MaxLength(32)]
+        public string? ApnsTeamId { get; set; }
+        [MaxLength(120)]
+        public string? ApnsBundleId { get; set; }
+        public bool ApnsProduction { get; set; }
+        [MaxLength(4000)]
+        public string? ApnsKeyP8 { get; set; }
 
         public bool UpdateEnabled { get; set; } = true;
 

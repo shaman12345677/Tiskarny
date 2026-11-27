@@ -13,7 +13,7 @@ extension TunnelConfiguration {
         case notInASection
     }
 
-    enum ParseError: Error {
+    enum ParseError: LocalizedError {
         case invalidLine(String.SubSequence)
         case noInterface
         case multipleInterfaces
@@ -35,21 +35,80 @@ extension TunnelConfiguration {
         case peerHasUnrecognizedKey(String)
         case multiplePeersWithSamePublicKey
         case multipleEntriesForKey(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidLine(let line):
+                return "Neplatný řádek v .conf: \(line)"
+            case .noInterface:
+                return "V .conf chybí sekce [Interface]."
+            case .multipleInterfaces:
+                return "V .conf je víc sekcí [Interface]."
+            case .interfaceHasNoPrivateKey:
+                return "V [Interface] chybí PrivateKey."
+            case .interfaceHasInvalidPrivateKey:
+                return "Neplatný PrivateKey v [Interface]."
+            case .interfaceHasInvalidListenPort(let v):
+                return "Neplatný ListenPort: \(v)"
+            case .interfaceHasInvalidAddress(let v):
+                return "Neplatná Address: \(v)"
+            case .interfaceHasInvalidDNS(let v):
+                return "Neplatné DNS: \(v)"
+            case .interfaceHasInvalidMTU(let v):
+                return "Neplatné MTU: \(v)"
+            case .interfaceHasUnrecognizedKey(let k):
+                return "Neznámý klíč v [Interface]: \(k)"
+            case .peerHasNoPublicKey:
+                return "V [Peer] chybí PublicKey."
+            case .peerHasInvalidPublicKey:
+                return "Neplatný PublicKey v [Peer]."
+            case .peerHasInvalidPreSharedKey:
+                return "Neplatný PresharedKey."
+            case .peerHasInvalidAllowedIP(let v):
+                return "Neplatné AllowedIPs: \(v)"
+            case .peerHasInvalidEndpoint(let v):
+                return "Neplatný Endpoint: \(v)"
+            case .peerHasInvalidPersistentKeepAlive(let v):
+                return "Neplatný PersistentKeepalive: \(v)"
+            case .peerHasInvalidTransferBytes, .peerHasInvalidLastHandshakeTime:
+                return "Neplatná runtime pole v [Peer]."
+            case .peerHasUnrecognizedKey(let k):
+                return "Neznámý klíč v [Peer]: \(k)"
+            case .multiplePeersWithSamePublicKey:
+                return "Víc peerů se stejným PublicKey."
+            case .multipleEntriesForKey(let k):
+                return "Klíč \(k) je v sekci víckrát."
+            }
+        }
     }
+
+    /// Linux wg-quick / Amnezia / export klíče, které iOS tunnel nepoužije.
+    private static let ignoredConfKeys: Set<String> = [
+        "table", "preup", "postup", "predown", "postdown", "saveconfig",
+        "jc", "jmin", "jmax", "s1", "s2", "h1", "h2", "h3", "h4",
+        "i1", "i2", "i3", "i4", "i5",
+        "junkpacketcount", "junkpacketminsize", "junkpacketmaxsize",
+        "initpacketjunksize", "responsepacketjunksize",
+        "initpacketmagicheader", "responsepacketmagicheader",
+        "underloadpacketmagicheader", "transportpacketmagicheader"
+    ]
 
     convenience init(fromWgQuickConfig wgQuickConfig: String, called name: String? = nil) throws {
         var interfaceConfiguration: InterfaceConfiguration?
         var peerConfigurations = [PeerConfiguration]()
 
-        let lines = wgQuickConfig.split { $0.isNewline }
+        let normalized = Self.normalizeWgQuickConfig(wgQuickConfig)
+        let lines = normalized.split(whereSeparator: \.isNewline)
 
         var parserState = ParserState.notInASection
         var attributes = [String: String]()
 
         for (lineIndex, line) in lines.enumerated() {
             var trimmedLine: String
-            if let commentRange = line.range(of: "#") {
-                trimmedLine = String(line[..<commentRange.lowerBound])
+            if let hash = line.range(of: "#") {
+                trimmedLine = String(line[..<hash.lowerBound])
+            } else if let semi = line.range(of: ";") {
+                trimmedLine = String(line[..<semi.lowerBound])
             } else {
                 trimmedLine = String(line)
             }
@@ -59,33 +118,37 @@ extension TunnelConfiguration {
 
             if !trimmedLine.isEmpty {
                 if let equalsIndex = trimmedLine.firstIndex(of: "=") {
-                    // Line contains an attribute
                     let keyWithCase = trimmedLine[..<equalsIndex].trimmingCharacters(in: .whitespacesAndNewlines)
                     let key = keyWithCase.lowercased()
                     let value = trimmedLine[trimmedLine.index(equalsIndex, offsetBy: 1)...].trimmingCharacters(in: .whitespacesAndNewlines)
-                    let keysWithMultipleEntriesAllowed: Set<String> = ["address", "allowedips", "dns"]
-                    if let presentValue = attributes[key] {
-                        if keysWithMultipleEntriesAllowed.contains(key) {
-                            attributes[key] = presentValue + "," + value
-                        } else {
-                            throw ParseError.multipleEntriesForKey(keyWithCase)
-                        }
-                    } else {
-                        attributes[key] = value
-                    }
+
                     let interfaceSectionKeys: Set<String> = ["privatekey", "listenport", "address", "dns", "mtu"]
                     let peerSectionKeys: Set<String> = ["publickey", "presharedkey", "allowedips", "endpoint", "persistentkeepalive"]
-                    if parserState == .inInterfaceSection {
-                        guard interfaceSectionKeys.contains(key) else {
-                            throw ParseError.interfaceHasUnrecognizedKey(keyWithCase)
+                    let allowed: Bool = {
+                        if Self.ignoredConfKeys.contains(key) { return false }
+                        switch parserState {
+                        case .inInterfaceSection: return interfaceSectionKeys.contains(key)
+                        case .inPeerSection: return peerSectionKeys.contains(key)
+                        case .notInASection: return false
                         }
-                    } else if parserState == .inPeerSection {
-                        guard peerSectionKeys.contains(key) else {
-                            throw ParseError.peerHasUnrecognizedKey(keyWithCase)
+                    }()
+
+                    if allowed {
+                        let keysWithMultipleEntriesAllowed: Set<String> = ["address", "allowedips", "dns"]
+                        if let presentValue = attributes[key] {
+                            if keysWithMultipleEntriesAllowed.contains(key) {
+                                attributes[key] = presentValue + "," + value
+                            } else {
+                                throw ParseError.multipleEntriesForKey(keyWithCase)
+                            }
+                        } else {
+                            attributes[key] = value
                         }
                     }
+                    // Neznámé / desktopové klíče (Table, PreUp, Name, …) tiše přeskočíme.
                 } else if lowercasedLine != "[interface]" && lowercasedLine != "[peer]" {
-                    throw ParseError.invalidLine(line)
+                    // Volný text bez '=' (nadpis exportu apod.) přeskočíme.
+                    continue
                 }
             }
 
@@ -123,6 +186,18 @@ extension TunnelConfiguration {
         } else {
             throw ParseError.noInterface
         }
+    }
+
+    /// Odstraní BOM a nulové byty z UTF-16 / špatného exportu.
+    private static func normalizeWgQuickConfig(_ raw: String) -> String {
+        var text = raw
+        if text.hasPrefix("\u{FEFF}") {
+            text.removeFirst()
+        }
+        text = text.replacingOccurrences(of: "\0", with: "")
+        text = text.replacingOccurrences(of: "\r\n", with: "\n")
+        text = text.replacingOccurrences(of: "\r", with: "\n")
+        return text
     }
 
     func asWgQuickConfig() -> String {

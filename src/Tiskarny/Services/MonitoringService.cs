@@ -42,7 +42,7 @@ public sealed class MonitoringService(
         });
 
         if (!raised.IsEmpty)
-            await SendAsync(raised.ToList(), ct);
+            await NotifyAsync(raised.ToList(), ct);
         await TrimAsync(ct);
     }
 
@@ -50,7 +50,7 @@ public sealed class MonitoringService(
     {
         var raised = await PollCoreAsync(id, ct);
         if (raised.Count > 0)
-            await SendAsync(raised, ct);
+            await NotifyAsync(raised, ct);
     }
 
     private async Task<IReadOnlyList<RaisedAlert>> PollCoreAsync(Guid id, CancellationToken ct)
@@ -168,29 +168,59 @@ public sealed class MonitoringService(
         }
     }
 
-    private async Task SendAsync(IReadOnlyList<RaisedAlert> alerts, CancellationToken ct)
+    private async Task NotifyAsync(IReadOnlyList<RaisedAlert> alerts, CancellationToken ct)
     {
+        using var scope = scopes.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
+        var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+        var summary = await BuildSummaryAsync(db, settings, ct);
+
         try
         {
-            using var scope = scopes.CreateScope();
-            var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
-            if (string.IsNullOrWhiteSpace(settings.Get(SettingKeys.SmtpHost)))
-                return;
-            if (!MailPolicy.IsWithinSendWindow(settings))
+            if (!string.IsNullOrWhiteSpace(settings.Get(SettingKeys.SmtpHost)))
             {
-                logger.LogInformation("E-mail přeskočen — mimo povolený čas odesílání.");
-                return;
+                if (!MailPolicy.IsWithinSendWindow(settings))
+                    logger.LogInformation("E-mail přeskočen — mimo povolený čas odesílání.");
+                else
+                {
+                    var mailer = scope.ServiceProvider.GetRequiredService<Mailer>();
+                    var result = await mailer.SendAsync(alerts, settings, ct);
+                    if (!result.Ok)
+                        logger.LogWarning("E-mail se nepodařilo odeslat: {Detail}", result.Detail);
+                }
             }
-
-            var mailer = scope.ServiceProvider.GetRequiredService<Mailer>();
-            var result = await mailer.SendAsync(alerts, settings, ct);
-            if (!result.Ok)
-                logger.LogWarning("E-mail se nepodařilo odeslat: {Detail}", result.Detail);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Odeslání e-mailu selhalo");
         }
+
+        try
+        {
+            var apns = scope.ServiceProvider.GetRequiredService<ApnsPusher>();
+            var push = await apns.SendAsync(alerts, settings, summary, ct);
+            if (!push.Ok)
+                logger.LogWarning("APNs se nepodařilo odeslat: {Detail}", push.Detail);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Odeslání APNs selhalo");
+        }
+    }
+
+    private static async Task<Api.SummaryDto> BuildSummaryAsync(AppDb db, SettingsStore settings, CancellationToken ct)
+    {
+        var printers = await db.Printers.AsNoTracking().ToListAsync(ct);
+        var active = printers.Where(p => p.Enabled).ToList();
+        var seconds = Math.Clamp(settings.GetInt(SettingKeys.Interval, 60), 15, 3600);
+        return new Api.SummaryDto(
+            active.Count(p => p.Status == "error"),
+            active.Count(p => p.Status == "warning"),
+            active.Count(p => p.Status == "offline"),
+            printers.Count(p => !p.Enabled),
+            printers.Count,
+            Cas.Interval(seconds),
+            UpdateChecker.CurrentVersionText());
     }
 
     private async Task TrimAsync(CancellationToken ct)

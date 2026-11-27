@@ -19,11 +19,11 @@ struct LoginView: View {
                 }
 
                 Section {
-                    WireGuardToggleRow(vpn: vpn)
+                    WireGuardImportSection(vpn: vpn)
                 } header: {
-                    Text("VPN")
+                    Text("WireGuard")
                 } footer: {
-                    Text("Přepínač zapne vestavěný WireGuard bez opuštění app. Konfiguraci .conf nastavíte po přihlášení v Nastavení (nebo nejdřív naimportujte, pokud už máte VPN profil).")
+                    Text("Načtěte exportovaný .conf, nebo použijte Ruční nastavení (klíče z WireGuard app).")
                 }
 
                 if let error = session.errorMessage {
@@ -46,6 +46,7 @@ struct LoginView: View {
                 }
             }
             .navigationTitle("Tiskárny")
+            .task { await vpn.reload() }
         }
     }
 }

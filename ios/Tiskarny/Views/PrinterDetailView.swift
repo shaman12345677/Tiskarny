@@ -27,16 +27,7 @@ struct PrinterDetailView: View {
                     if !detail.supplies.isEmpty {
                         Section("Spotřební materiál") {
                             ForEach(detail.supplies) { supply in
-                                HStack {
-                                    Text(supply.name)
-                                    Spacer()
-                                    if let percent = supply.percent {
-                                        Text("\(percent)%")
-                                            .foregroundStyle(percent <= 5 ? .red : percent <= 15 ? .orange : .primary)
-                                    } else {
-                                        Text("—").foregroundStyle(.secondary)
-                                    }
-                                }
+                                SupplyRow(supply: supply)
                             }
                         }
                     }
@@ -88,5 +79,46 @@ struct PrinterDetailView: View {
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
+    }
+}
+
+private struct SupplyRow: View {
+    let supply: SupplyDto
+
+    private var ink: Color { StatusStyle.supplyColor(for: supply.color) }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(ink)
+                    .frame(width: 14, height: 14)
+                // žlutá / bílá na světlém pozadí potřebuje okraj
+                Circle()
+                    .strokeBorder(Color.primary.opacity(0.2), lineWidth: 1)
+                    .frame(width: 14, height: 14)
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(supply.name)
+                if !supply.color.isEmpty, supply.color.lowercased() != "other" {
+                    Text(supply.color.capitalized)
+                        .font(.caption2)
+                        .foregroundStyle(ink)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            if let percent = supply.percent {
+                Text("\(percent)%")
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(StatusStyle.tonerLevelColor(percent))
+            } else {
+                Text("—").foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(supply.name), \(supply.percent.map { "\($0) procent" } ?? "neznámá úroveň")")
     }
 }

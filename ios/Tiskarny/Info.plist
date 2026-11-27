@@ -41,6 +41,10 @@
 	</array>
 	<key>com.wireguard.ios.app_group_id</key>
 	<string>group.cz.samek.tiskarny</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Tiskárny se přes WireGuard připojují k serveru ve školní síti (např. 192.168.0.10).</string>
 	<key>NSBonjourServices</key>

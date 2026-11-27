@@ -6,4 +6,18 @@ enum AppGroupConstants {
     static let tunnelDisplayName = "Tiskárny"
     static let keychainService = "cz.samek.tiskarny.wireguard"
     static let wgQuickConfigKey = "WgQuickConfig"
+    static let vpnConnectedKey = "vpnConnected"
+    static let vpnUpdatedAtKey = "vpnUpdatedAt"
+
+    /// Tunnel i app zapisují stav pro widget (App Group).
+    static func setVpnConnected(_ connected: Bool) {
+        let defaults = UserDefaults(suiteName: id) ?? .standard
+        defaults.set(connected, forKey: vpnConnectedKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: vpnUpdatedAtKey)
+        defaults.synchronize()
+    }
+
+    static var isVpnConnected: Bool {
+        (UserDefaults(suiteName: id) ?? .standard).bool(forKey: vpnConnectedKey)
+    }
 }

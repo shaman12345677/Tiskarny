@@ -78,6 +78,18 @@ struct APIClient: Sendable {
         try await request(path: "/api/alerts?limit=\(limit)", method: "GET", body: Optional<String>.none as String?, authorized: true)
     }
 
+    func registerDevice(token: String) async throws {
+        struct Body: Encodable { let token: String }
+        struct Ok: Decodable { let ok: Bool? }
+        _ = try await request(path: "/api/devices", method: "POST", body: Body(token: token), authorized: true) as Ok
+    }
+
+    func unregisterDevice(token: String) async throws {
+        struct Body: Encodable { let token: String }
+        struct Ok: Decodable { let ok: Bool? }
+        _ = try await request(path: "/api/devices", method: "DELETE", body: Body(token: token), authorized: true) as Ok
+    }
+
     private func request<T: Decodable, B: Encodable>(
         path: String,
         method: String,
@@ -118,6 +130,9 @@ struct APIClient: Sendable {
         do {
             return try Self.decoder.decode(T.self, from: data)
         } catch {
+            #if DEBUG
+            print("API decode \(path): \(error)")
+            #endif
             throw APIClientError.decoding
         }
     }

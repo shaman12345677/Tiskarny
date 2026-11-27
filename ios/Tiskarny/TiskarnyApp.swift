@@ -2,12 +2,19 @@ import SwiftUI
 
 @main
 struct TiskarnyApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var session = SessionStore()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(session)
+                .task {
+                    if session.isLoggedIn {
+                        PushRegistration.shared.requestAuthorizationAndRegister()
+                        await PushRegistration.shared.syncWithServerIfPossible()
+                    }
+                }
         }
     }
 }
@@ -22,6 +29,11 @@ struct RootView: View {
             } else {
                 LoginView()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .tiskarnyVpnStatusChanged)) { notice in
+            let connected = notice.userInfo?["connected"] as? Bool ?? false
+            guard connected, session.isLoggedIn else { return }
+            Task { await session.refreshAll() }
         }
     }
 }

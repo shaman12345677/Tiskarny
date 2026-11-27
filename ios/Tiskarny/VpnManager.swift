@@ -1,6 +1,11 @@
 import Foundation
 import NetworkExtension
+import WidgetKit
 import WireGuardKit
+
+extension Notification.Name {
+    static let tiskarnyVpnStatusChanged = Notification.Name("cz.samek.tiskarny.vpnStatusChanged")
+}
 
 @MainActor
 final class VpnManager: ObservableObject {
@@ -8,7 +13,8 @@ final class VpnManager: ObservableObject {
 
     @Published private(set) var status: NEVPNStatus = .invalid
     @Published private(set) var hasConfiguration = false
-    @Published var statusText = "VPN není nastavená"
+    @Published private(set) var tunnelName: String?
+    @Published var statusText = "Vestavěný WireGuard není naimportovaný"
     @Published var lastError: String?
 
     private var manager: NETunnelProviderManager?
@@ -23,8 +29,11 @@ final class VpnManager: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 if let session = notice.object as? NEVPNConnection {
+                    // Ignore status from other apps' tunnels (system WireGuard atd.)
+                    guard session === self.manager?.connection else { return }
                     self.status = session.status
                     self.updateStatusText()
+                    self.publishVpnStatusForWidget()
                 }
             }
         }
@@ -47,43 +56,37 @@ final class VpnManager: ObservableObject {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
                     == AppGroupConstants.tunnelBundleId
             }
+
+            // Systémové WireGuard profily z jiné app tady neuvidíme.
+            // Když je .conf v Keychainu, ale VPN profil chybí (reinstall / nové signing), obnovíme ho.
+            if manager == nil, let stored = VpnKeychain.loadConfig() {
+                try await install(stored, name: AppGroupConstants.tunnelDisplayName)
+                return
+            }
+
             hasConfiguration = manager != nil
+            tunnelName = manager?.localizedDescription
             status = manager?.connection.status ?? .invalid
+            lastError = nil
             updateStatusText()
+            publishVpnStatusForWidget()
         } catch {
             lastError = error.localizedDescription
-            hasConfiguration = false
-            status = .invalid
+            hasConfiguration = manager != nil || VpnKeychain.loadConfig() != nil
+            tunnelName = manager?.localizedDescription
+            status = manager?.connection.status ?? .invalid
             updateStatusText()
+            publishVpnStatusForWidget()
         }
     }
 
     func importConfiguration(_ raw: String, name: String = AppGroupConstants.tunnelDisplayName) async throws {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw VpnError.emptyConfig }
-        _ = try TunnelConfiguration(fromWgQuickConfig: trimmed, called: name)
-
-        guard let passwordRef = VpnKeychain.saveConfig(trimmed) else {
-            throw VpnError.keychain
-        }
-
-        let proto = NETunnelProviderProtocol()
-        proto.providerBundleIdentifier = AppGroupConstants.tunnelBundleId
-        proto.serverAddress = name
-        proto.passwordReference = passwordRef
-        proto.providerConfiguration = [AppGroupConstants.wgQuickConfigKey: trimmed]
-
-        let target = manager ?? NETunnelProviderManager()
-        target.localizedDescription = name
-        target.protocolConfiguration = proto
-        target.isEnabled = true
-        try await Self.save(target)
-        try await Self.load(target)
-        manager = target
-        hasConfiguration = true
-        status = target.connection.status
-        lastError = nil
-        updateStatusText()
+        let tunnelName = name.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+            ?? AppGroupConstants.tunnelDisplayName
+        _ = try TunnelConfiguration(fromWgQuickConfig: trimmed, called: tunnelName)
+        try await install(trimmed, name: tunnelName)
     }
 
     func removeConfiguration() async throws {
@@ -93,6 +96,7 @@ final class VpnManager: ObservableObject {
         VpnKeychain.deleteConfig()
         manager = nil
         hasConfiguration = false
+        tunnelName = nil
         status = .invalid
         lastError = nil
         updateStatusText()
@@ -100,8 +104,11 @@ final class VpnManager: ObservableObject {
 
     func setEnabled(_ enabled: Bool) async {
         lastError = nil
+        if manager == nil {
+            await reload()
+        }
         guard let manager else {
-            lastError = "Nejdřív naimportujte WireGuard .conf v Nastavení."
+            lastError = "Naimportujte .conf do této app (systémové WireGuard profily tady nejdou ovládat)."
             return
         }
         do {
@@ -118,15 +125,51 @@ final class VpnManager: ObservableObject {
             }
             status = manager.connection.status
             updateStatusText()
+            publishVpnStatusForWidget()
         } catch {
             lastError = error.localizedDescription
             updateStatusText()
+            publishVpnStatusForWidget()
         }
+    }
+
+    private func publishVpnStatusForWidget() {
+        let connected = status == .connected
+        AppGroup.setVpnConnected(connected)
+        WidgetCenter.shared.reloadAllTimelines()
+        NotificationCenter.default.post(
+            name: .tiskarnyVpnStatusChanged,
+            object: nil,
+            userInfo: ["connected": connected]
+        )
+    }
+
+    private func install(_ trimmed: String, name: String) async throws {
+        let passwordRef = try VpnKeychain.saveConfig(trimmed)
+
+        let proto = NETunnelProviderProtocol()
+        proto.providerBundleIdentifier = AppGroupConstants.tunnelBundleId
+        proto.serverAddress = name
+        proto.passwordReference = passwordRef
+        proto.providerConfiguration = [AppGroupConstants.wgQuickConfigKey: trimmed]
+
+        let target = manager ?? NETunnelProviderManager()
+        target.localizedDescription = name
+        target.protocolConfiguration = proto
+        target.isEnabled = true
+        try await Self.save(target)
+        try await Self.load(target)
+        manager = target
+        hasConfiguration = true
+        tunnelName = name
+        status = target.connection.status
+        lastError = nil
+        updateStatusText()
     }
 
     private func updateStatusText() {
         if !hasConfiguration {
-            statusText = "VPN není nastavená"
+            statusText = "Není nastavený"
             return
         }
         switch status {
@@ -182,12 +225,17 @@ final class VpnManager: ObservableObject {
 
 enum VpnError: LocalizedError {
     case emptyConfig
-    case keychain
 
     var errorDescription: String? {
         switch self {
         case .emptyConfig: return "Vložte obsah WireGuard .conf souboru."
-        case .keychain: return "Nepodařilo se uložit konfiguraci do Keychainu."
         }
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        let t = trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
     }
 }

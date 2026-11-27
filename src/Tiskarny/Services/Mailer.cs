@@ -53,6 +53,53 @@ public sealed class Mailer
         }
     }
 
+    public async Task<(bool Ok, string Detail)> SendReportAsync(
+        string recipients,
+        string subject,
+        string body,
+        SettingsStore settings,
+        CancellationToken ct)
+    {
+        var host = settings.Get(SettingKeys.SmtpHost);
+        var from = settings.Get(SettingKeys.SmtpFrom);
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from))
+            return (false, "Vyplňte SMTP server a odesílatele v Nastavení.");
+
+        var list = ParseRecipients(recipients);
+        if (list.Count == 0)
+            return (false, "Zadejte alespoň jednoho příjemce.");
+
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(MailboxAddress.Parse(from.Trim()));
+            foreach (var recipient in list)
+                message.To.Add(MailboxAddress.Parse(recipient));
+            message.Subject = subject;
+            message.Body = new TextPart(TextFormat.Plain) { Text = body };
+
+            using var client = new SmtpClient { Timeout = 15000 };
+            await client.ConnectAsync(host.Trim(), settings.GetInt(SettingKeys.SmtpPort, 587), Security(settings.Get(SettingKeys.SmtpSecurity, "auto")), ct);
+            var user = settings.Get(SettingKeys.SmtpUser);
+            if (!string.IsNullOrEmpty(user))
+                await client.AuthenticateAsync(user, settings.Get(SettingKeys.SmtpPassword), ct);
+            await client.SendAsync(new SmtpSendRequest(message), ct);
+            await client.DisconnectAsync(true, ct);
+            return (true, "Report byl odeslán na " + string.Join(", ", list) + ".");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    public static List<string> ParseRecipients(string? raw) =>
+        (raw ?? "")
+            .Split([',', ';', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(x => x.Contains('@', StringComparison.Ordinal))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     private static SecureSocketOptions Security(string value) => value switch
     {
         "none" => SecureSocketOptions.None,

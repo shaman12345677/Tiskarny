@@ -48,7 +48,15 @@ API (Bearer token po `POST /api/login`):
 - `GET /api/printers` — seznam
 - `GET /api/printers/{id}` — detail + toner + poslední události
 - `GET /api/alerts` — feed událostí
+- `POST /api/devices` — registrace APNs tokenu (widget push)
+- `DELETE /api/devices` — odregistrace tokenu
 - `POST /api/logout` — zneplatní token
+
+Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Nastavení APNs (.p8) je v webovém Nastavení.
+
+## Report spotřeby stran
+
+Stránka **Report** (`/report`) ukáže za zvolený měsíc vytištěné strany u všech tiskáren (čb / barevně / celkem). Lze **odeslat e-mailem** na zadané adresy (SMTP z Nastavení) nebo **Tisk / PDF** (v dialogu tisku „Uložit jako PDF“).
 
 ## Automatické aktualizace
 

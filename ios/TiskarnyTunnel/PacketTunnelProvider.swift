@@ -4,6 +4,7 @@
 import Foundation
 import NetworkExtension
 import os
+import WidgetKit
 import WireGuardKit
 
 enum PacketTunnelProviderError: String, Error {
@@ -45,9 +46,12 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             guard let self else { return }
             if let adapterError {
                 self.log.error("Start failed: \(String(describing: adapterError), privacy: .public)")
+                AppGroupConstants.setVpnConnected(false)
                 completionHandler(adapterError)
                 return
             }
+            AppGroupConstants.setVpnConnected(true)
+            WidgetCenter.shared.reloadAllTimelines()
             self.log.info("Tunnel up \(self.adapter.interfaceName ?? "?", privacy: .public)")
             completionHandler(nil)
         }
@@ -55,6 +59,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         adapter.stop { _ in
+            AppGroupConstants.setVpnConnected(false)
+            WidgetCenter.shared.reloadAllTimelines()
             completionHandler()
         }
     }

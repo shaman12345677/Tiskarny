@@ -263,6 +263,47 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
 .event strong { font-weight: 650; }
 .months { margin-top: .5rem; }
 .months th:last-child, .months td:last-child { text-align: right; }
+
+.report-header { margin-bottom: 1rem; }
+.report-header h2 { margin-bottom: .15rem; }
+.report-period {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-transform: capitalize;
+}
+.report-generated { margin: .25rem 0 0; }
+.report-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report-table tfoot th {
+  border-bottom: 0;
+  border-top: 2px solid var(--line);
+  color: var(--ink);
+  font-size: 1rem;
+  padding-top: .75rem;
+}
+.print-only { display: none; }
+
+@media print {
+  body { background: white; }
+  .wrap { max-width: none; padding: 0; }
+  .top, .foot, .flash, .no-print { display: none !important; }
+  .panel {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+  .report-sheet { display: block; }
+  .print-only { display: inline; }
+  .report-table a { color: inherit; text-decoration: none; }
+  .report-table th, .report-table td {
+    border-bottom: 1px solid #ccc;
+    padding: .4rem .3rem;
+  }
+  .report-table tfoot th { border-top: 2px solid #222; }
+}
 .sev-critical { color: var(--err); }
 .sev-warning { color: var(--warn); }
 .sev-info { color: var(--muted); }

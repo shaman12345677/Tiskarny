@@ -11,6 +11,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<PageMonth> PageMonths => Set<PageMonth>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -84,6 +85,14 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             entity.HasIndex(t => t.TokenHash).IsUnique();
             entity.HasIndex(t => t.ExpiresUtc);
         });
+
+        modelBuilder.Entity<PushDevice>(entity =>
+        {
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.Id).ValueGeneratedNever();
+            entity.Property(d => d.Token).HasMaxLength(200);
+            entity.HasIndex(d => d.Token).IsUnique();
+        });
     }
 
     public static void UpgradeSchema(AppDb db)
@@ -126,6 +135,19 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             """);
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountMono" INTEGER NULL;""");
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountColor" INTEGER NULL;""");
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS "PushDevices" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_PushDevices" PRIMARY KEY,
+                "Token" TEXT NOT NULL,
+                "CreatedUtc" TEXT NOT NULL,
+                "LastSeenUtc" TEXT NOT NULL
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_PushDevices_Token" ON "PushDevices" ("Token");
+            """);
     }
 
     private static void TryAddColumn(AppDb db, string sql)
@@ -206,4 +228,10 @@ public static class SettingKeys
     public const string MailWindowEnabled = "email.windowEnabled";
     public const string MailWindowStart = "email.windowStart";
     public const string MailWindowEnd = "email.windowEnd";
+    public const string ApnsEnabled = "apns.enabled";
+    public const string ApnsKeyId = "apns.keyId";
+    public const string ApnsTeamId = "apns.teamId";
+    public const string ApnsBundleId = "apns.bundleId";
+    public const string ApnsProduction = "apns.production";
+    public const string ApnsKeyP8 = "apns.keyP8";
 }

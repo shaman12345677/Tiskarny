@@ -52,6 +52,7 @@ builder.Services.AddSingleton<SnmpProbe>();
 builder.Services.AddSingleton<NetworkScanner>();
 builder.Services.AddSingleton<MonitoringService>();
 builder.Services.AddScoped<Mailer>();
+builder.Services.AddSingleton<ApnsPusher>();
 builder.Services.AddHostedService<PrinterPoller>();
 builder.Services.AddSingleton<UpdateChecker>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());

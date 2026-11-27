@@ -61,6 +61,14 @@ public sealed class Supply
     public Printer? Printer { get; set; }
 }
 
+public sealed class PushDevice
+{
+    public Guid Id { get; set; }
+    public string Token { get; set; } = "";
+    public DateTime CreatedUtc { get; set; }
+    public DateTime LastSeenUtc { get; set; }
+}
+
 public sealed class PrinterAlert
 {
     public Guid Id { get; set; }

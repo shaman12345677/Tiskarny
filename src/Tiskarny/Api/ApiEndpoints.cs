@@ -20,6 +20,8 @@ public static class ApiEndpoints
         api.MapGet("/printers", PrintersAsync);
         api.MapGet("/printers/{id:guid}", PrinterAsync);
         api.MapGet("/alerts", AlertsAsync);
+        api.MapPost("/devices", RegisterDeviceAsync);
+        api.MapDelete("/devices", UnregisterDeviceAsync);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -112,6 +114,57 @@ public static class ApiEndpoints
             Stav.Order(printer.Supplies).Select(s => new SupplyDto(s.Name, s.Kind, s.Color, s.Percent)).ToList(),
             alerts.Select(a => new AlertDto(a.Id, a.PrinterId, printer.Name, a.Severity, a.Message, a.CreatedUtc, a.IsRead)).ToList());
         return Results.Json(dto);
+    }
+
+    private static async Task<IResult> RegisterDeviceAsync(
+        [FromBody] RegisterDeviceRequest? body,
+        AppDb db,
+        CancellationToken ct)
+    {
+        var token = NormalizeDeviceToken(body?.Token);
+        if (token is null)
+            return Results.Json(new { error = "Chybí push token." }, statusCode: StatusCodes.Status400BadRequest);
+
+        var now = DateTime.UtcNow;
+        var existing = await db.PushDevices.FirstOrDefaultAsync(d => d.Token == token, ct);
+        if (existing is null)
+        {
+            db.PushDevices.Add(new PushDevice
+            {
+                Id = Guid.NewGuid(),
+                Token = token,
+                CreatedUtc = now,
+                LastSeenUtc = now
+            });
+        }
+        else
+        {
+            existing.LastSeenUtc = now;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(new { ok = true });
+    }
+
+    private static async Task<IResult> UnregisterDeviceAsync(
+        [FromBody] RegisterDeviceRequest? body,
+        AppDb db,
+        CancellationToken ct)
+    {
+        var token = NormalizeDeviceToken(body?.Token);
+        if (token is null)
+            return Results.Json(new { error = "Chybí push token." }, statusCode: StatusCodes.Status400BadRequest);
+
+        await db.PushDevices.Where(d => d.Token == token).ExecuteDeleteAsync(ct);
+        return Results.Ok(new { ok = true });
+    }
+
+    private static string? NormalizeDeviceToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        var token = raw.Trim().Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant();
+        return token.Length is >= 64 and <= 200 ? token : null;
     }
 
     private static async Task<IResult> AlertsAsync(AppDb db, [FromQuery] int? limit, CancellationToken ct)

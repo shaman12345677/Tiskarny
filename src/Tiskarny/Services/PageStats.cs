@@ -49,4 +49,26 @@ public static class PageStats
 
     public static string MonthLabel(int year, int month) =>
         new DateTime(year, month, 1).ToString("MMMM yyyy", Cas.Cs);
+
+    public static (int Year, int Month) PreviousYearMonth(DateTime? utc = null)
+    {
+        var (year, month) = Cas.CurrentYearMonth(utc);
+        var prev = new DateTime(year, month, 1).AddMonths(-1);
+        return (prev.Year, prev.Month);
+    }
+
+    public static (int? Mono, int? Color, int? Total) MonthCounts(PageMonth? month)
+    {
+        if (month is null)
+            return (null, null, null);
+        var mono = Printed(month.StartMono, month.LastMono);
+        var color = Printed(month.StartColor, month.LastColor);
+        var total = Printed(month.StartTotal, month.LastTotal);
+        if (total is null && mono is int m && color is int c)
+            total = m + c;
+        return (mono, color, total);
+    }
+
+    public static string FormatCount(int? value) =>
+        value is int n ? n.ToString("N0", Cas.Cs) : "—";
 }

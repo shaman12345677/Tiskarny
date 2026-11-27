@@ -43,6 +43,7 @@
                     }
                 </a>
                 <a asp-page="/Sken" aria-current="@(path.StartsWith("/sken") ? "page" : null)">Hledat</a>
+                <a asp-page="/Report" aria-current="@(path.StartsWith("/report") ? "page" : null)">Report</a>
                 <a asp-page="/Nastaveni" aria-current="@(path.StartsWith("/nastaveni") ? "page" : null)">Nastavení</a>
             </nav>
             <form class="logout" method="post" asp-page="/Odhlaseni">

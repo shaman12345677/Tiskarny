@@ -3,22 +3,33 @@ import SwiftUI
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> StatusEntry {
-        StatusEntry(date: .now, summary: nil, printers: [], message: "Načítám…")
+        StatusEntry(
+            date: .now,
+            summary: nil,
+            printers: [],
+            message: "Načítám…",
+            vpnConnected: false,
+            fromCache: true
+        )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (StatusEntry) -> Void) {
-        completion(loadEntry(date: .now))
+        Task {
+            completion(await refreshAndLoad())
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
         Task {
             let entry = await refreshAndLoad()
-            let next = Calendar.current.date(byAdding: .minute, value: 30, to: .now) ?? .now.addingTimeInterval(1800)
+            // Widget si data bere ze serveru sám (když je VPN nahoře).
+            let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now)
+                ?? .now.addingTimeInterval(900)
             completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
 
-    private func loadEntry(date: Date) -> StatusEntry {
+    private func cachedEntry(date: Date, message: String?) -> StatusEntry {
         let defaults = AppGroup.defaults
         let summary = defaults.data(forKey: AppGroup.summaryKey).flatMap {
             try? JSONDecoder.iso8601.decode(SummaryDto.self, from: $0)
@@ -26,15 +37,30 @@ struct Provider: TimelineProvider {
         let printers = defaults.data(forKey: AppGroup.printersKey).flatMap {
             try? JSONDecoder.iso8601.decode([PrinterListItemDto].self, from: $0)
         } ?? []
-        return StatusEntry(date: date, summary: summary, printers: printers, message: nil)
+        return StatusEntry(
+            date: date,
+            summary: summary,
+            printers: printers,
+            message: message,
+            vpnConnected: AppGroup.isVpnConnected,
+            fromCache: true
+        )
     }
 
+    /// Nezávisle na otevřené app — stačí přihlášení + běžící WireGuard tunnel.
     private func refreshAndLoad() async -> StatusEntry {
         let defaults = AppGroup.defaults
         guard let baseText = defaults.string(forKey: AppGroup.baseURLKey),
               let token = defaults.string(forKey: AppGroup.tokenKey),
               !token.isEmpty else {
-            return StatusEntry(date: .now, summary: nil, printers: [], message: "Přihlaste se v app")
+            return StatusEntry(
+                date: .now,
+                summary: nil,
+                printers: [],
+                message: "Přihlaste se jednou v app",
+                vpnConnected: AppGroup.isVpnConnected,
+                fromCache: true
+            )
         }
 
         do {
@@ -49,13 +75,42 @@ struct Provider: TimelineProvider {
             if let data = try? encoder.encode(printers) {
                 defaults.set(data, forKey: AppGroup.printersKey)
             }
-            return StatusEntry(date: .now, summary: summary, printers: printers, message: nil)
+            // Úspěšný dotaz ⇒ síť (VPN) funguje
+            AppGroup.setVpnConnected(true)
+            return StatusEntry(
+                date: .now,
+                summary: summary,
+                printers: printers,
+                message: nil,
+                vpnConnected: true,
+                fromCache: false
+            )
         } catch {
-            let cached = loadEntry(date: .now)
-            if cached.summary == nil && cached.printers.isEmpty {
-                return StatusEntry(date: .now, summary: nil, printers: [], message: "Zapněte WireGuard")
+            let cached = cachedEntry(date: .now, message: nil)
+            let hint: String
+            if AppGroup.isVpnConnected {
+                hint = "Nepodařilo se obnovit · cache"
+            } else {
+                hint = "Zapněte WireGuard v app (nechte zapnutý)"
             }
-            return cached
+            if cached.summary == nil && cached.printers.isEmpty {
+                return StatusEntry(
+                    date: .now,
+                    summary: nil,
+                    printers: [],
+                    message: hint,
+                    vpnConnected: AppGroup.isVpnConnected,
+                    fromCache: true
+                )
+            }
+            return StatusEntry(
+                date: cached.date,
+                summary: cached.summary,
+                printers: cached.printers,
+                message: hint,
+                vpnConnected: AppGroup.isVpnConnected,
+                fromCache: true
+            )
         }
     }
 }
@@ -65,6 +120,8 @@ struct StatusEntry: TimelineEntry {
     let summary: SummaryDto?
     let printers: [PrinterListItemDto]
     let message: String?
+    let vpnConnected: Bool
+    let fromCache: Bool
 }
 
 struct TiskarnyWidget: Widget {
@@ -76,7 +133,7 @@ struct TiskarnyWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Tiskárny")
-        .description("Stav tiskáren ze školního serveru (WireGuard).")
+        .description("Obnovuje se push notifikací ze serveru (jako e-mail) a volitelně přes WireGuard.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -92,17 +149,18 @@ struct StatusWidgetView: View {
     }
 
     var body: some View {
-        if let message = entry.message, entry.summary == nil {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
                 Text("Tiskárny").font(.headline)
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Image(systemName: entry.vpnConnected ? "lock.shield.fill" : "lock.shield")
+                    .font(.caption)
+                    .foregroundStyle(entry.vpnConnected ? .green : .secondary)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else if let summary = entry.summary {
-            VStack(alignment: .leading, spacing: 8) {
+
+            if let summary = entry.summary {
                 HStack {
-                    Text("Tiskárny").font(.headline)
-                    Spacer()
+                    Spacer(minLength: 0)
                     if summary.problemCount == 0 {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
@@ -134,12 +192,22 @@ struct StatusWidgetView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
+                if let message = entry.message {
+                    Text(message)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            } else if let message = entry.message {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Přihlaste se jednou v app")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
-            Text("Přihlaste se v app")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }

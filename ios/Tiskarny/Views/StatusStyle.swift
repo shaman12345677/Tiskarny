@@ -20,4 +20,34 @@ enum StatusStyle {
         default: return .secondary
         }
     }
+
+    /// SNMP / server: black, cyan, magenta, yellow, …
+    static func supplyColor(for color: String) -> Color {
+        switch color.lowercased() {
+        case "black", "k":
+            return Color(red: 0.15, green: 0.15, blue: 0.15)
+        case "cyan", "c":
+            return Color(red: 0.0, green: 0.72, blue: 0.83)
+        case "magenta", "m":
+            return Color(red: 0.85, green: 0.12, blue: 0.55)
+        case "yellow", "y":
+            return Color(red: 0.95, green: 0.8, blue: 0.05)
+        case "blue":
+            return .blue
+        case "red":
+            return .red
+        case "green":
+            return .green
+        case "white":
+            return Color(white: 0.92)
+        default:
+            return .secondary
+        }
+    }
+
+    static func tonerLevelColor(_ percent: Int) -> Color {
+        if percent <= 5 { return .red }
+        if percent <= 15 { return .orange }
+        return .primary
+    }
 }

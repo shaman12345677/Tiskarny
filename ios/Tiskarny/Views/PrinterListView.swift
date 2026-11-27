@@ -11,12 +11,6 @@ struct PrinterListView: View {
                     WireGuardToggleRow(vpn: vpn)
                 }
 
-                if session.errorMessage != nil {
-                    Section {
-                        ConnectionProblemBanner()
-                    }
-                }
-
                 if let summary = session.summary {
                     Section {
                         HStack {
@@ -28,7 +22,19 @@ struct PrinterListView: View {
                     }
                 }
 
+                if let error = session.errorMessage {
+                    Section {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                }
+
                 Section {
+                    if session.printers.isEmpty && !session.isLoading {
+                        Text("Žádné tiskárny. Zkuste potáhnout dolů pro obnovení.")
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(session.printers) { printer in
                         NavigationLink(value: printer.id) {
                             PrinterRow(printer: printer)

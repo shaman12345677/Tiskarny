@@ -2,6 +2,8 @@ namespace Tiskarny.Api;
 
 public sealed record LoginRequest(string? Password);
 
+public sealed record RegisterDeviceRequest(string? Token);
+
 public sealed record LoginResponse(string Token, DateTime ExpiresUtc, string AppVersion);
 
 public sealed record SummaryDto(

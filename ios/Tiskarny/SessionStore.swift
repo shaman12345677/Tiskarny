@@ -42,6 +42,8 @@ final class SessionStore: ObservableObject {
             baseURLText = base.absoluteString
             persistCredentials()
             isLoggedIn = true
+            PushRegistration.shared.requestAuthorizationAndRegister()
+            await PushRegistration.shared.syncWithServerIfPossible()
             await refreshAll()
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -50,6 +52,7 @@ final class SessionStore: ObservableObject {
     }
 
     func logout() async {
+        await PushRegistration.shared.unregisterFromServer()
         if let client = try? makeClient() {
             _ = try? await client.logout()
         }
@@ -64,18 +67,45 @@ final class SessionStore: ObservableObject {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    /// Pro registraci push tokenu z AppDelegate (stejné credentials).
+    static func pushClient() throws -> APIClient {
+        let defaults = AppGroup.defaults
+        guard let token = defaults.string(forKey: AppGroup.tokenKey), !token.isEmpty else {
+            throw APIClientError.notConfigured
+        }
+        let baseText = defaults.string(forKey: AppGroup.baseURLKey) ?? ""
+        let base = try APIClient.normalizedBaseURL(from: baseText)
+        return APIClient(baseURL: base, token: token)
+    }
+
     func refreshAll() async {
         errorMessage = nil
         isLoading = true
         defer { isLoading = false }
         do {
             let client = try makeClient()
-            async let summaryTask = client.summary()
-            async let printersTask = client.printers()
-            async let alertsTask = client.alerts()
-            summary = try await summaryTask
-            printers = try await printersTask
-            alerts = try await alertsTask
+            // Odděleně: summary nemá datum → dřív prošlo i když seznam tiskáren padal na Date decode.
+            async let summaryTask = Self.capture { try await client.summary() }
+            async let printersTask = Self.capture { try await client.printers() }
+            async let alertsTask = Self.capture { try await client.alerts() }
+            let summaryResult = await summaryTask
+            let printersResult = await printersTask
+            let alertsResult = await alertsTask
+
+            if case .success(let value) = summaryResult { summary = value }
+            if case .success(let value) = printersResult { printers = value }
+            if case .success(let value) = alertsResult { alerts = value }
+
+            if case .failure(let error) = printersResult {
+                throw error
+            }
+            if case .failure(let error) = summaryResult {
+                throw error
+            }
+            if case .failure(let error) = alertsResult {
+                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+
             cacheForWidget()
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
@@ -96,6 +126,14 @@ final class SessionStore: ObservableObject {
         guard let token, !token.isEmpty else { throw APIClientError.notConfigured }
         let base = try APIClient.normalizedBaseURL(from: baseURLText)
         return APIClient(baseURL: base, token: token)
+    }
+
+    private static func capture<T>(_ work: () async throws -> T) async -> Result<T, Error> {
+        do {
+            return .success(try await work())
+        } catch {
+            return .failure(error)
+        }
     }
 
     private func persistCredentials() {

@@ -115,7 +115,39 @@
             </label>
         </div>
         <p class="hint">Čas je podle pásma Evropa/Praha. Například 06:00–22:00 = v noci maily nechodí.</p>
-        <h3>Aktualizace</h3>
+        <h3>iPhone widget (APNs)</h3>
+        <p class="hint">Stejné události jako e-mail se pošlou na iPhone přes Apple Push a obnoví widget — <strong>bez WireGuard</strong>. V Apple Developer vytvořte APNs Auth Key (.p8), zadejte Key ID, Team ID a Bundle ID app (<code>cz.samek.tiskarny</code>). Pro TestFlight/App Store zapněte Production.</p>
+        <label class="check">
+            <input asp-for="Input.ApnsEnabled" type="checkbox">
+            Posílat push na iPhone / widget
+        </label>
+        <div class="row-2">
+            <label>
+                Key ID
+                <input asp-for="Input.ApnsKeyId" autocomplete="off" spellcheck="false">
+            </label>
+            <label>
+                Team ID
+                <input asp-for="Input.ApnsTeamId" autocomplete="off" spellcheck="false">
+            </label>
+        </div>
+        <div class="row-2">
+            <label>
+                Bundle ID
+                <input asp-for="Input.ApnsBundleId" placeholder="cz.samek.tiskarny" autocomplete="off">
+            </label>
+            <label class="check" style="align-self:end;padding-bottom:0.6rem">
+                <input asp-for="Input.ApnsProduction" type="checkbox">
+                Production (TestFlight / App Store)
+            </label>
+        </div>
+        <label>
+            Obsah .p8 klíče
+            <span>@(Model.HasApnsKey ? "Hvězdičky = klíč je uložený. Pro změnu vložte nový .p8." : "Vložte celý soubor AuthKey_XXX.p8 včetně BEGIN/END.")</span>
+            <textarea asp-for="Input.ApnsKeyP8" rows="5" class="secret" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+        <p class="hint">Registrovaných iPhonů: <strong>@Model.PushDeviceCount</strong> (po přihlášení v app se token uloží sám).</p>
+        <h3 id="aktualizace">Aktualizace</h3>
         <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Repo musí být soukromé na GitHubu; potřebujete Personal Access Token s právem číst Contents.</p>
         <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>
         <label class="check">
@@ -138,11 +170,12 @@
             <button type="submit">Uložit nastavení</button>
             <button class="secondary" type="submit" asp-page-handler="ZkontrolovatAktualizaci" data-label="Kontroluji…">Zkontrolovat aktualizaci</button>
             <button class="secondary" type="submit" asp-page-handler="ZkusitEmail" data-label="Odesílám…">Poslat zkušební e-mail</button>
+            <button class="secondary" type="submit" asp-page-handler="ZkusitPush" data-label="Odesílám…">Poslat zkušební push</button>
         </div>
         @if (TempData["UpdateCheck"] is string updateCheck)
         {
             var updateOk = TempData["UpdateCheckOk"] as string == "1";
-            <p class="inline-status @(updateOk ? "" : "err")" role="@(updateOk ? "status" : "alert")">@updateCheck</p>
+            <p id="aktualizace-vysledek" class="inline-status @(updateOk ? "" : "err")" role="@(updateOk ? "status" : "alert")">@updateCheck</p>
         }
     </form>
 </section>
@@ -184,4 +217,10 @@
             }
         });
     });
+    if (location.hash === "#aktualizace") {
+        var target = document.getElementById("aktualizace-vysledek") || document.getElementById("aktualizace");
+        if (target) {
+            target.scrollIntoView({ block: "center", behavior: "auto" });
+        }
+    }
 </script>
