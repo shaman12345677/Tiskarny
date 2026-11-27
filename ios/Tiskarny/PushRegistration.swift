@@ -20,35 +20,28 @@ final class PushRegistration: ObservableObject {
         refreshStatus()
     }
 
-    func requestAuthorizationAndRegister() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            Task { @MainActor in
-                switch settings.authorizationStatus {
-                case .denied:
-                    self.lastError = "Notifikace jsou vypnuté v Nastavení iOS."
-                    self.refreshStatus()
-                    return
-                case .notDetermined:
-                    break
-                default:
-                    break
-                }
+    func requestAuthorizationAndRegister() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        if settings.authorizationStatus == .denied {
+            lastError = "Notifikace jsou vypnuté v Nastavení iOS."
+            refreshStatus()
+            return
+        }
 
-                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-                    Task { @MainActor in
-                        if let error {
-                            self.lastError = error.localizedDescription
-                        }
-                        guard granted else {
-                            self.lastError = "Notifikace nebyly povoleny."
-                            self.refreshStatus()
-                            return
-                        }
-                        UIApplication.shared.registerForRemoteNotifications()
-                        self.refreshStatus()
-                    }
-                }
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            guard granted else {
+                lastError = "Notifikace nebyly povoleny."
+                refreshStatus()
+                return
             }
+            UIApplication.shared.registerForRemoteNotifications()
+            lastError = nil
+            refreshStatus()
+        } catch {
+            lastError = error.localizedDescription
+            refreshStatus()
         }
     }
 

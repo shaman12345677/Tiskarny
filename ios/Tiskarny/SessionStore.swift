@@ -42,7 +42,7 @@ final class SessionStore: ObservableObject {
             baseURLText = base.absoluteString
             persistCredentials()
             isLoggedIn = true
-            PushRegistration.shared.requestAuthorizationAndRegister()
+            await PushRegistration.shared.requestAuthorizationAndRegister()
             await PushRegistration.shared.syncWithServerIfPossible()
             await refreshAll()
         } catch {

@@ -11,7 +11,7 @@ struct TiskarnyApp: App {
                 .environmentObject(session)
                 .task {
                     if session.isLoggedIn {
-                        PushRegistration.shared.requestAuthorizationAndRegister()
+                        await PushRegistration.shared.requestAuthorizationAndRegister()
                         await PushRegistration.shared.syncWithServerIfPossible()
                     }
                 }

@@ -296,21 +296,27 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
 
 .report-header { margin-bottom: .85rem; }
 .report-header h2 { margin-bottom: .15rem; }
-.report-toolbar {
-  display: flex;
-  align-items: flex-end;
-  gap: .75rem;
-  margin: 0 0 1.1rem;
-}
+.report-toolbar { margin: 0 0 1.1rem; }
 .report-month {
-  flex: 1;
-  min-width: 0;
   display: grid;
   gap: .35rem;
   font-weight: 650;
 }
-.report-month select { width: 100%; }
-.report-toolbar > button { flex: 0 0 auto; }
+.report-month-label { display: block; }
+.report-month-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.report-month-row select {
+  flex: 1;
+  min-width: 0;
+}
+.report-month-row > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.report-print .report-header { display: none; }
 .report-period {
   margin: 0;
   font-size: 1.15rem;
@@ -327,22 +333,22 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
   font-size: 1rem;
   padding-top: .75rem;
 }
-.print-only { display: none; }
+.print-only { display: none !important; }
 
 @media print {
-  body { background: white; }
-  .wrap { max-width: none; padding: 0; }
-  .top, .foot, .flash, .no-print { display: none !important; }
+  body { background: white !important; }
+  body::before { display: none !important; }
+  .wrap { max-width: none; padding: 0; margin: 0; }
+  .top, .foot, .flash, .no-print, #odeslat { display: none !important; }
   .panel {
-    box-shadow: none;
-    border: 0;
-    padding: 0;
-    margin: 0;
-    background: transparent;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
   }
-  .report-sheet { display: block; }
-  .print-only { display: block; }
-  .report-table .print-only { display: inline; }
+  .report-print .report-header { display: block !important; }
+  .print-only { display: inline !important; }
   .report-table a { color: inherit; text-decoration: none; }
   .report-table th, .report-table td {
     border-bottom: 1px solid #ccc;

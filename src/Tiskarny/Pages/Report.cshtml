@@ -3,76 +3,84 @@
 @{
     ViewData["Title"] = "Report";
 }
-<section class="panel report-sheet" id="report">
-    <header class="report-header">
+<section class="panel" id="report">
+    <header class="report-header no-print">
         <h2>Měsíční spotřeba stran</h2>
-        <p class="hint no-print">Počty jsou rozdíl počítadel od první kontroly v daném měsíci. Výchozí je minulý měsíc.</p>
-        <p class="report-period print-only">@Model.MonthTitle</p>
-        <p class="quiet report-generated print-only">Vygenerováno @Cas.Format(DateTime.UtcNow)</p>
+        <p class="hint">Počty jsou rozdíl počítadel od první kontroly v daném měsíci. Výchozí je minulý měsíc.</p>
     </header>
 
     <form method="get" class="report-toolbar no-print">
-        <label class="report-month">
-            Měsíc
-            <select name="month" id="month" onchange="this.form.year.value=this.options[this.selectedIndex].dataset.year; this.form.submit()">
-                @foreach (var opt in Model.MonthOptions)
-                {
-                    if (opt.Year == Model.Year && opt.Month == Model.Month)
+        <div class="report-month">
+            <span class="report-month-label">Měsíc</span>
+            <div class="report-month-row">
+                <select name="month" id="month" aria-label="Měsíc" onchange="this.form.year.value=this.options[this.selectedIndex].dataset.year; this.form.submit()">
+                    @foreach (var opt in Model.MonthOptions)
                     {
-                        <option value="@opt.Month" data-year="@opt.Year" selected>@opt.Label</option>
+                        if (opt.Year == Model.Year && opt.Month == Model.Month)
+                        {
+                            <option value="@opt.Month" data-year="@opt.Year" selected>@opt.Label</option>
+                        }
+                        else
+                        {
+                            <option value="@opt.Month" data-year="@opt.Year">@opt.Label</option>
+                        }
                     }
-                    else
-                    {
-                        <option value="@opt.Month" data-year="@opt.Year">@opt.Label</option>
-                    }
-                }
-            </select>
-            <input type="hidden" name="year" value="@Model.Year">
-        </label>
-        <button type="button" class="secondary" onclick="window.print()">Tisk</button>
+                </select>
+                <input type="hidden" name="year" value="@Model.Year">
+                <button type="button" class="secondary" onclick="window.print()">Tisk</button>
+            </div>
+        </div>
     </form>
 
-    @if (Model.Rows.Count == 0)
-    {
-        <p class="hint">Žádné tiskárny.</p>
-    }
-    else
-    {
-        <table class="report-table">
-            <thead>
-                <tr>
-                    <th>Tiskárna</th>
-                    <th>Umístění</th>
-                    <th class="num">Černobílé</th>
-                    <th class="num">Barevné</th>
-                    <th class="num">Celkem</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var row in Model.Rows)
-            {
-                <tr>
-                    <td>
-                        <a asp-page="/Tiskarna" asp-route-id="@row.Id" class="no-print">@row.Name</a>
-                        <span class="print-only">@row.Name</span>
-                    </td>
-                    <td>@(string.IsNullOrWhiteSpace(row.Location) ? "—" : row.Location)</td>
-                    <td class="num">@PageStats.FormatCount(row.Mono)</td>
-                    <td class="num">@PageStats.FormatCount(row.Color)</td>
-                    <td class="num">@PageStats.FormatCount(row.Total)</td>
-                </tr>
-            }
-            </tbody>
-            <tfoot>
-                <tr>
-                    <th colspan="2">Součet</th>
-                    <th class="num">@PageStats.FormatCount(Model.SumMono)</th>
-                    <th class="num">@PageStats.FormatCount(Model.SumColor)</th>
-                    <th class="num">@PageStats.FormatCount(Model.SumTotal)</th>
-                </tr>
-            </tfoot>
-        </table>
-    }
+    <div class="report-print">
+        <header class="report-header">
+            <h2>Měsíční spotřeba stran</h2>
+            <p class="report-period">@Model.MonthTitle</p>
+            <p class="quiet report-generated">Vygenerováno @Cas.Format(DateTime.UtcNow)</p>
+        </header>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="hint">Žádné tiskárny.</p>
+        }
+        else
+        {
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Tiskárna</th>
+                        <th>Umístění</th>
+                        <th class="num">Černobílé</th>
+                        <th class="num">Barevné</th>
+                        <th class="num">Celkem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>
+                            <a asp-page="/Tiskarna" asp-route-id="@row.Id" class="no-print">@row.Name</a>
+                            <span class="print-only">@row.Name</span>
+                        </td>
+                        <td>@(string.IsNullOrWhiteSpace(row.Location) ? "—" : row.Location)</td>
+                        <td class="num">@PageStats.FormatCount(row.Mono)</td>
+                        <td class="num">@PageStats.FormatCount(row.Color)</td>
+                        <td class="num">@PageStats.FormatCount(row.Total)</td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="2">Součet</th>
+                        <th class="num">@PageStats.FormatCount(Model.SumMono)</th>
+                        <th class="num">@PageStats.FormatCount(Model.SumColor)</th>
+                        <th class="num">@PageStats.FormatCount(Model.SumTotal)</th>
+                    </tr>
+                </tfoot>
+            </table>
+        }
+    </div>
 </section>
 
 <section class="panel no-print" id="odeslat">

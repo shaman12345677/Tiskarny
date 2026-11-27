@@ -33,7 +33,7 @@ struct SettingsView: View {
                     }
                     Button("Registrovat push znovu") {
                         Task {
-                            push.requestAuthorizationAndRegister()
+                            await push.requestAuthorizationAndRegister()
                             await push.syncWithServerIfPossible()
                         }
                     }
