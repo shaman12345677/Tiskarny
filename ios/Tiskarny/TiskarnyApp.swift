@@ -33,7 +33,10 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tiskarnyVpnStatusChanged)) { notice in
             let connected = notice.userInfo?["connected"] as? Bool ?? false
             guard connected, session.isLoggedIn else { return }
-            Task { await session.refreshAll() }
+            Task {
+                await session.refreshAll()
+                await PushRegistration.shared.syncWithServerIfPossible()
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var session: SessionStore
     @ObservedObject private var vpn = VpnManager.shared
+    @ObservedObject private var push = PushRegistration.shared
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,23 @@ struct SettingsView: View {
                     Text("WireGuard")
                 } footer: {
                     Text("Načíst .conf nebo Ruční nastavení. iOS jednou požádá o povolení VPN.")
+                }
+
+                Section {
+                    LabeledContent("Stav", value: push.statusText)
+                    if let pushError = push.lastError {
+                        Text(pushError).foregroundStyle(.red).font(.footnote)
+                    }
+                    Button("Registrovat push znovu") {
+                        Task {
+                            push.requestAuthorizationAndRegister()
+                            await push.syncWithServerIfPossible()
+                        }
+                    }
+                } header: {
+                    Text("Push / widget")
+                } footer: {
+                    Text("Server uvidí iPhone až po přihlášení přes WireGuard a povolení notifikací.")
                 }
 
                 Section {

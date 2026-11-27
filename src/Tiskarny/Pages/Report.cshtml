@@ -3,38 +3,34 @@
 @{
     ViewData["Title"] = "Report";
 }
-<section class="panel report-controls no-print">
-    <h2>Měsíční spotřeba stran</h2>
-    <p class="hint">Počty jsou rozdíl počítadel od první kontroly v daném měsíci. Výchozí je minulý měsíc.</p>
-    <form method="get" class="fields report-filter">
-        <div class="row-2">
-            <label>
-                Měsíc
-                <select name="month" id="month" onchange="this.form.year.value=this.options[this.selectedIndex].dataset.year; this.form.submit()">
-                    @foreach (var opt in Model.MonthOptions)
-                    {
-                        if (opt.Year == Model.Year && opt.Month == Model.Month)
-                        {
-                            <option value="@opt.Month" data-year="@opt.Year" selected>@opt.Label</option>
-                        }
-                        else
-                        {
-                            <option value="@opt.Month" data-year="@opt.Year">@opt.Label</option>
-                        }
-                    }
-                </select>
-                <input type="hidden" name="year" value="@Model.Year">
-            </label>
-        </div>
-    </form>
-</section>
-
 <section class="panel report-sheet" id="report">
     <header class="report-header">
-        <h2>Spotřeba stran</h2>
-        <p class="report-period">@Model.MonthTitle</p>
-        <p class="quiet report-generated">Vygenerováno @Cas.Format(DateTime.UtcNow)</p>
+        <h2>Měsíční spotřeba stran</h2>
+        <p class="hint no-print">Počty jsou rozdíl počítadel od první kontroly v daném měsíci. Výchozí je minulý měsíc.</p>
+        <p class="report-period print-only">@Model.MonthTitle</p>
+        <p class="quiet report-generated print-only">Vygenerováno @Cas.Format(DateTime.UtcNow)</p>
     </header>
+
+    <form method="get" class="report-toolbar no-print">
+        <label class="report-month">
+            Měsíc
+            <select name="month" id="month" onchange="this.form.year.value=this.options[this.selectedIndex].dataset.year; this.form.submit()">
+                @foreach (var opt in Model.MonthOptions)
+                {
+                    if (opt.Year == Model.Year && opt.Month == Model.Month)
+                    {
+                        <option value="@opt.Month" data-year="@opt.Year" selected>@opt.Label</option>
+                    }
+                    else
+                    {
+                        <option value="@opt.Month" data-year="@opt.Year">@opt.Label</option>
+                    }
+                }
+            </select>
+            <input type="hidden" name="year" value="@Model.Year">
+        </label>
+        <button type="button" class="secondary" onclick="window.print()">Tisk</button>
+    </form>
 
     @if (Model.Rows.Count == 0)
     {
@@ -91,8 +87,6 @@
         </label>
         <div class="actions">
             <button type="submit" data-label="Odesílám…">Odeslat e-mailem</button>
-            <button type="button" class="secondary" onclick="window.print()">Tisk / PDF</button>
         </div>
-        <p class="hint">Tisk / PDF: v dialogu tisku zvolte „Uložit jako PDF“.</p>
     </form>
 </section>

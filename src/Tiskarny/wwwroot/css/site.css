@@ -161,6 +161,36 @@ button:disabled { opacity: .65; cursor: progress; }
 }
 .toolbar p { margin: 0; color: var(--muted); }
 .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.apns-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.modal {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: inherit;
+}
+.modal::backdrop {
+  background: rgba(28, 36, 33, .42);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .35rem;
+}
+.modal-head h3 { margin: 0; }
+.modal-actions { margin-top: 1rem; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .85rem; }
 .card { padding: 1rem 1rem .85rem; display: flex; flex-direction: column; gap: .7rem; }
@@ -264,8 +294,23 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
 .months { margin-top: .5rem; }
 .months th:last-child, .months td:last-child { text-align: right; }
 
-.report-header { margin-bottom: 1rem; }
+.report-header { margin-bottom: .85rem; }
 .report-header h2 { margin-bottom: .15rem; }
+.report-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: .75rem;
+  margin: 0 0 1.1rem;
+}
+.report-month {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: .35rem;
+  font-weight: 650;
+}
+.report-month select { width: 100%; }
+.report-toolbar > button { flex: 0 0 auto; }
 .report-period {
   margin: 0;
   font-size: 1.15rem;
@@ -296,7 +341,8 @@ th { color: var(--muted); font-weight: 650; font-size: .86rem; }
     background: transparent;
   }
   .report-sheet { display: block; }
-  .print-only { display: inline; }
+  .print-only { display: block; }
+  .report-table .print-only { display: inline; }
   .report-table a { color: inherit; text-decoration: none; }
   .report-table th, .report-table td {
     border-bottom: 1px solid #ccc;

@@ -56,7 +56,8 @@ public sealed class Mailer
     public async Task<(bool Ok, string Detail)> SendReportAsync(
         string recipients,
         string subject,
-        string body,
+        string plainBody,
+        string htmlBody,
         SettingsStore settings,
         CancellationToken ct)
     {
@@ -76,7 +77,12 @@ public sealed class Mailer
             foreach (var recipient in list)
                 message.To.Add(MailboxAddress.Parse(recipient));
             message.Subject = subject;
-            message.Body = new TextPart(TextFormat.Plain) { Text = body };
+            var builder = new BodyBuilder
+            {
+                TextBody = plainBody,
+                HtmlBody = htmlBody
+            };
+            message.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient { Timeout = 15000 };
             await client.ConnectAsync(host.Trim(), settings.GetInt(SettingKeys.SmtpPort, 587), Security(settings.Get(SettingKeys.SmtpSecurity, "auto")), ct);
