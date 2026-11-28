@@ -16,6 +16,13 @@ struct SettingsView: View {
                     if let interval = session.summary?.intervalText {
                         LabeledContent("Kontrola", value: interval)
                     }
+                    if let updated = session.lastUpdated {
+                        LabeledContent(
+                            "Data",
+                            value: updated.formatted(date: .abbreviated, time: .shortened)
+                                + (session.isStale ? " (cache)" : "")
+                        )
+                    }
                 }
 
                 Section {
@@ -23,7 +30,7 @@ struct SettingsView: View {
                 } header: {
                     Text("WireGuard")
                 } footer: {
-                    Text("Načíst .conf nebo Ruční nastavení. iOS jednou požádá o povolení VPN.")
+                    Text("Konfigurace tunelu je tady. Na seznamu tiskáren stačí přepínač.")
                 }
 
                 Section {
@@ -40,7 +47,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Push / widget")
                 } footer: {
-                    Text("Server uvidí iPhone až po přihlášení přes WireGuard a povolení notifikací.")
+                    Text("Server uvidí iPhone až po přihlášení přes WireGuard a povolení notifikací. Registrace se zkusí znovu při každém otevření app.")
                 }
 
                 Section {
@@ -52,7 +59,7 @@ struct SettingsView: View {
                     }
                 }
 
-                if let error = session.errorMessage {
+                if let error = session.refreshError {
                     Section {
                         Text(error).foregroundStyle(.red)
                     }

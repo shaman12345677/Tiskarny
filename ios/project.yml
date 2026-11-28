@@ -9,11 +9,13 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.4.0"
+    CURRENT_PROJECT_VERSION: "6"
     ENABLE_BITCODE: "NO"
     # WireGuardGo make needs Go toolchain + Vendor sources outside declared inputs
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    DEVELOPMENT_TEAM: "5VL45NGMHA"
+    CODE_SIGN_STYLE: Automatic
 packages:
   WireGuardKit:
     path: Vendor/wireguard-apple
@@ -32,7 +34,6 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Tiskarny/Tiskarny.entitlements
         GENERATE_INFOPLIST_FILE: false
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        DEVELOPMENT_TEAM: ""
         OTHER_LDFLAGS: "$(inherited)"
         LIBRARY_SEARCH_PATHS: "$(inherited) $(CONFIGURATION_BUILD_DIR)"
     dependencies:
@@ -57,7 +58,6 @@ targets:
         CODE_SIGN_ENTITLEMENTS: TiskarnyWidget/TiskarnyWidget.entitlements
         GENERATE_INFOPLIST_FILE: false
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
-        DEVELOPMENT_TEAM: ""
     dependencies: []
   TiskarnyTunnel:
     type: app-extension
@@ -72,7 +72,6 @@ targets:
         CODE_SIGN_ENTITLEMENTS: TiskarnyTunnel/TiskarnyTunnel.entitlements
         GENERATE_INFOPLIST_FILE: false
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
-        DEVELOPMENT_TEAM: ""
         OTHER_LDFLAGS: "$(inherited)"
         PRODUCT_MODULE_NAME: TiskarnyTunnel
         LIBRARY_SEARCH_PATHS: "$(inherited) $(CONFIGURATION_BUILD_DIR)"

@@ -9,24 +9,34 @@ struct LoginView: View {
         NavigationStack {
             Form {
                 Section {
+                    Label("1 · WireGuard", systemImage: "lock.shield")
+                        .font(.headline)
+                    WireGuardImportSection(vpn: vpn, autoConnectAfterImport: true)
+                } footer: {
+                    Text("Nejdřív načtěte .conf (nebo Ruční nastavení) a zapněte VPN. Bez tunelu server neuvidíte.")
+                }
+
+                Section {
+                    Label("2 · Server", systemImage: "server.rack")
+                        .font(.headline)
                     TextField("Adresa serveru", text: $session.baseURLText)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                     SecureField("Heslo správce", text: $password)
                 } footer: {
-                    Text("Přes WireGuard, včetně http:// — např. http://192.168.0.10:5080. Po prvním přihlášení povolte přístup k lokální síti.")
+                    Text("Včetně http:// — např. http://192.168.0.10:5080. Po prvním přihlášení povolte přístup k lokální síti.")
                 }
 
-                Section {
-                    WireGuardImportSection(vpn: vpn)
-                } header: {
-                    Text("WireGuard")
-                } footer: {
-                    Text("Načtěte exportovaný .conf, nebo použijte Ruční nastavení (klíče z WireGuard app).")
+                if !vpn.isConnected && vpn.hasConfiguration {
+                    Section {
+                        Text("WireGuard ještě není připojený. Zapněte přepínač výše, pak se přihlaste.")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                    }
                 }
 
-                if let error = session.errorMessage {
+                if let error = session.loginError {
                     Section {
                         Text(error).foregroundStyle(.red)
                     }
@@ -39,7 +49,7 @@ struct LoginView: View {
                         if session.isLoading {
                             ProgressView()
                         } else {
-                            Text("Přihlásit")
+                            Text("3 · Přihlásit")
                         }
                     }
                     .disabled(session.isLoading || session.baseURLText.isEmpty || password.isEmpty)

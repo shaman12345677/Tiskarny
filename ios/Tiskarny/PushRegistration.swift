@@ -6,6 +6,10 @@ import UserNotifications
 final class PushRegistration: ObservableObject {
     static let shared = PushRegistration()
 
+    private static let tokenKey = "apnsDeviceToken"
+    private static let registeredTokenKey = "apnsRegisteredToken"
+    private static let registeredFlagKey = "apnsRegisteredOnServer"
+
     @Published var lastError: String?
     @Published var statusText: String = "Zatím bez tokenu"
     @Published private(set) var hasLocalToken = false
@@ -15,7 +19,12 @@ final class PushRegistration: ObservableObject {
     private var registeredToken: String?
 
     private init() {
-        pendingToken = UserDefaults.standard.string(forKey: "apnsDeviceToken")
+        let defaults = UserDefaults.standard
+        pendingToken = defaults.string(forKey: Self.tokenKey)
+        registeredToken = defaults.string(forKey: Self.registeredTokenKey)
+        registeredOnServer = defaults.bool(forKey: Self.registeredFlagKey)
+            && !(registeredToken ?? "").isEmpty
+            && registeredToken == pendingToken
         hasLocalToken = !(pendingToken ?? "").isEmpty
         refreshStatus()
     }
@@ -48,7 +57,11 @@ final class PushRegistration: ObservableObject {
     func didReceiveToken(_ hex: String) async {
         pendingToken = hex
         hasLocalToken = true
-        UserDefaults.standard.set(hex, forKey: "apnsDeviceToken")
+        UserDefaults.standard.set(hex, forKey: Self.tokenKey)
+        if registeredToken != hex {
+            registeredOnServer = false
+            UserDefaults.standard.set(false, forKey: Self.registeredFlagKey)
+        }
         lastError = nil
         refreshStatus()
         await syncWithServerIfPossible()
@@ -56,6 +69,10 @@ final class PushRegistration: ObservableObject {
 
     func syncWithServerIfPossible() async {
         guard let token = pendingToken, !token.isEmpty else {
+            refreshStatus()
+            return
+        }
+        if registeredOnServer, registeredToken == token {
             refreshStatus()
             return
         }
@@ -69,9 +86,12 @@ final class PushRegistration: ObservableObject {
             try await client.registerDevice(token: token, production: Self.usesProductionApns)
             registeredToken = token
             registeredOnServer = true
+            UserDefaults.standard.set(token, forKey: Self.registeredTokenKey)
+            UserDefaults.standard.set(true, forKey: Self.registeredFlagKey)
             lastError = nil
         } catch {
             registeredOnServer = false
+            UserDefaults.standard.set(false, forKey: Self.registeredFlagKey)
             lastError = error.localizedDescription
         }
         refreshStatus()
@@ -82,6 +102,9 @@ final class PushRegistration: ObservableObject {
         guard let client = try? SessionStore.pushClient() else { return }
         _ = try? await client.unregisterDevice(token: token)
         registeredOnServer = false
+        registeredToken = nil
+        UserDefaults.standard.removeObject(forKey: Self.registeredTokenKey)
+        UserDefaults.standard.set(false, forKey: Self.registeredFlagKey)
         refreshStatus()
     }
 

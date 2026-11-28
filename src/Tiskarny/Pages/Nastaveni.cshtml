@@ -152,21 +152,7 @@
                 <button class="secondary" type="submit" asp-page-handler="ZkusitPush" data-label="Odesílám…">Zkušební push</button>
             }
         </div>
-        <p class="hint">
-            @if (Model.HasBundledApns)
-            {
-                <text>App Store klíč je připravený (zašifrovaný v instalaci).</text>
-            }
-            else if (Model.ApnsReady)
-            {
-                <text>Ruční APNs údaje jsou vyplněné.</text>
-            }
-            else
-            {
-                <text>Zatím není připravený APNs klíč (chybí apns.sealed).</text>
-            }
-            Registrovaných iPhonů: <strong>@Model.PushDeviceCount</strong>
-        </p>
+        <p class="hint">Registrovaných iPhonů: <strong>@Model.PushDeviceCount</strong></p>
         @if (!Model.HasBundledApns)
         {
         <dialog id="apns-dialog" class="modal">
@@ -209,7 +195,7 @@
         </dialog>
         }
         <h3 id="aktualizace">Aktualizace</h3>
-        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Stahuje se z veřejného GitHub Releases — bez tokenu.</p>
+        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně.</p>
         <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>
         <label class="check">
             <input asp-for="Input.UpdateEnabled" type="checkbox">

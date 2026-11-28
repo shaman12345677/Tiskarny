@@ -6,26 +6,30 @@ struct WireGuardToggleRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: Binding(
-                get: { vpn.isConnected || vpn.status == .connecting },
-                set: { enabled in
-                    Task { await vpn.setEnabled(enabled) }
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: vpn.isConnected ? "lock.shield.fill" : "lock.shield")
+                    .foregroundStyle(vpn.isConnected ? .green : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("WireGuard")
+                    Text(vpn.hasConfiguration ? vpn.statusText : "Není nastavený")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if let name = vpn.tunnelName, vpn.hasConfiguration {
+                        Text(name)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
                 }
-            )) {
-                Label("WireGuard", systemImage: "lock.shield")
+                Spacer(minLength: 8)
+                Toggle("", isOn: Binding(
+                    get: { vpn.isConnected || vpn.status == .connecting },
+                    set: { enabled in
+                        Task { await vpn.setEnabled(enabled) }
+                    }
+                ))
+                .labelsHidden()
+                .disabled(!vpn.hasConfiguration || vpn.isBusy)
             }
-            .disabled(!vpn.hasConfiguration || vpn.isBusy)
-
-            if let name = vpn.tunnelName, vpn.hasConfiguration {
-                Text(name)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(vpn.statusText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
             if let error = vpn.lastError {
                 Text(error)
                     .font(.caption)
@@ -38,6 +42,7 @@ struct WireGuardToggleRow: View {
 /// Import .conf / ruční nastavení — bez výpisu obsahu konfigurace.
 struct WireGuardImportSection: View {
     @ObservedObject var vpn: VpnManager = .shared
+    var autoConnectAfterImport = false
     @State private var importMessage: String?
     @State private var importFailed = false
     @State private var isImportingFile = false
@@ -117,6 +122,9 @@ struct WireGuardImportSection: View {
             try await vpn.importConfiguration(text, name: name)
             importMessage = "Uloženo: \(name)"
             importFailed = false
+            if autoConnectAfterImport {
+                await vpn.setEnabled(true)
+            }
         } catch {
             importMessage = error.localizedDescription
             importFailed = true
@@ -130,6 +138,9 @@ struct WireGuardImportSection: View {
             try await vpn.importConfiguration(conf, name: name)
             importMessage = "Uloženo: \(name)"
             importFailed = false
+            if autoConnectAfterImport {
+                await vpn.setEnabled(true)
+            }
         } catch {
             importMessage = error.localizedDescription
             importFailed = true

@@ -101,6 +101,8 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
             .Take(5)
             .ToList();
 
+        var firstProblemId = problems.FirstOrDefault()?.id;
+
         var payload = new Dictionary<string, object?>
         {
             ["aps"] = new Dictionary<string, object?>
@@ -111,8 +113,7 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
                     ["body"] = body
                 },
                 ["sound"] = "default",
-                ["content-available"] = 1,
-                ["mutable-content"] = 1
+                ["content-available"] = 1
             },
             ["tiskarny"] = new Dictionary<string, object?>
             {
@@ -123,7 +124,9 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
                 ["total"] = summary.Total,
                 ["intervalText"] = summary.IntervalText,
                 ["appVersion"] = summary.AppVersion,
-                ["problems"] = problems
+                ["problems"] = problems,
+                ["screen"] = firstProblemId is null ? "alerts" : "printer",
+                ["printerId"] = firstProblemId
             }
         };
 
@@ -234,7 +237,9 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
             request.Headers.TryAddWithoutValidation("apns-topic", bundleId);
             request.Headers.TryAddWithoutValidation("apns-push-type", "alert");
             request.Headers.TryAddWithoutValidation("apns-priority", "10");
-            request.Headers.TryAddWithoutValidation("apns-expiration", "0");
+            // Store-and-forward ~6 h, když je telefon offline.
+            var expiration = DateTimeOffset.UtcNow.AddHours(6).ToUnixTimeSeconds().ToString();
+            request.Headers.TryAddWithoutValidation("apns-expiration", expiration);
 
             using var response = await http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode)

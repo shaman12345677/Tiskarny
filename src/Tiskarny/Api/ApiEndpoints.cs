@@ -71,10 +71,15 @@ public static class ApiEndpoints
             .Include(p => p.Supplies)
             .ToListAsync(ct);
 
+        var (year, month) = Cas.CurrentYearMonth();
+        var thisMonth = await db.PageMonths.AsNoTracking()
+            .Where(m => m.Year == year && m.Month == month)
+            .ToDictionaryAsync(m => m.PrinterId, ct);
+
         var items = printers
             .OrderBy(Stav.Rank)
             .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(ToListItem)
+            .Select(p => ToListItem(p, thisMonth.GetValueOrDefault(p.Id)))
             .ToList();
         return Results.Json(items);
     }
@@ -190,13 +195,13 @@ public static class ApiEndpoints
         return Results.Json(items);
     }
 
-    private static PrinterListItemDto ToListItem(Printer printer)
+    private static PrinterListItemDto ToListItem(Printer printer, PageMonth? monthRow = null)
     {
         var status = DisplayStatus(printer);
-        var toners = Stav.MainSupplies(printer.Supplies)
-            .Where(s => s.Percent is int)
-            .Select(s => s.Percent!.Value)
-            .ToList();
+        var main = Stav.MainSupplies(printer.Supplies).ToList();
+        var toners = main.Where(s => s.Percent is int).Select(s => s.Percent!.Value).ToList();
+        var lifetime = PageStats.LifetimeText(printer.PageCount, printer.PageCountMono, printer.PageCountColor);
+        var monthText = monthRow is null ? "" : PageStats.MonthUsageText(monthRow);
         return new PrinterListItemDto(
             printer.Id,
             printer.Name,
@@ -208,7 +213,15 @@ public static class ApiEndpoints
             printer.Online,
             printer.Enabled,
             printer.LastPollUtc,
-            toners.Count > 0 ? toners.Min() : null);
+            toners.Count > 0 ? toners.Min() : null,
+            printer.Model,
+            printer.Display,
+            main.Select(s => new SupplyDto(s.Name, s.Kind, s.Color, s.Percent)).ToList(),
+            printer.PageCount,
+            printer.PageCountMono,
+            printer.PageCountColor,
+            string.IsNullOrEmpty(lifetime) ? null : lifetime,
+            string.IsNullOrEmpty(monthText) ? null : monthText);
     }
 
     private static string DisplayStatus(Printer printer) =>

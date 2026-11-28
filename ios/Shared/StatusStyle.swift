@@ -51,3 +51,19 @@ enum StatusStyle {
         return .primary
     }
 }
+
+struct StatusBadge: View {
+    let status: String
+    let label: String
+    var compact: Bool = false
+
+    var body: some View {
+        Text(label)
+            .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
+            .padding(.horizontal, compact ? 6 : 8)
+            .padding(.vertical, compact ? 2 : 3)
+            .foregroundStyle(StatusStyle.color(for: status))
+            .background(StatusStyle.color(for: status).opacity(0.15), in: Capsule())
+            .lineLimit(1)
+    }
+}

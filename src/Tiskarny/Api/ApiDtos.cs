@@ -26,7 +26,15 @@ public sealed record PrinterListItemDto(
     bool Online,
     bool Enabled,
     DateTime? LastPollUtc,
-    int? LowestTonerPercent);
+    int? LowestTonerPercent,
+    string? Model = null,
+    string? Display = null,
+    IReadOnlyList<SupplyDto>? Supplies = null,
+    int? PageCount = null,
+    int? PageCountMono = null,
+    int? PageCountColor = null,
+    string? LifetimeText = null,
+    string? ThisMonthText = null);
 
 public sealed record SupplyDto(
     string Name,

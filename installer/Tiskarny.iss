@@ -25,7 +25,7 @@ DisableProgramGroupPage=yes
 LicenseFile=
 OutputDir=..\dist
 OutputBaseFilename=Tiskarny-{#MyAppVersion}-win-x64-setup
-SetupIconFile=
+SetupIconFile=tiskarny.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -34,7 +34,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 UninstallDisplayName={#MyAppName}
-UninstallDisplayIcon={app}\{#MyAppExe}
+UninstallDisplayIcon={app}\tiskarny.ico
 CloseApplications=force
 RestartApplications=no
 VersionInfoVersion={#MyAppVersion}.0
@@ -49,11 +49,12 @@ Name: "desktopicon"; Description: "Vytvořit zástupce na ploše"; GroupDescript
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "tiskarny.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Otevřít {#MyAppName}"; Filename: "{sys}\cmd.exe"; Parameters: "/C start http://localhost:{code:GetPort}"; WorkingDir: "{app}"; Flags: runminimized
-Name: "{group}\Odinstalovat {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Otevřít {#MyAppName}"; Filename: "{sys}\cmd.exe"; Parameters: "/C start http://localhost:{code:GetPort}"; WorkingDir: "{app}"; Flags: runminimized; Tasks: desktopicon
+Name: "{group}\Otevřít {#MyAppName}"; Filename: "{sys}\cmd.exe"; Parameters: "/C start http://localhost:{code:GetPort}"; WorkingDir: "{app}"; IconFilename: "{app}\tiskarny.ico"; IconIndex: 0; Flags: runminimized
+Name: "{group}\Odinstalovat {#MyAppName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\tiskarny.ico"; IconIndex: 0
+Name: "{autodesktop}\Otevřít {#MyAppName}"; Filename: "{sys}\cmd.exe"; Parameters: "/C start http://localhost:{code:GetPort}"; WorkingDir: "{app}"; IconFilename: "{app}\tiskarny.ico"; IconIndex: 0; Flags: runminimized; Tasks: desktopicon
 
 [Code]
 var

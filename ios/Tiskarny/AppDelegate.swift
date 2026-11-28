@@ -53,7 +53,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        WidgetPushStore.apply(userInfo: response.notification.request.content.userInfo)
+        let userInfo = response.notification.request.content.userInfo
+        WidgetPushStore.apply(userInfo: userInfo)
+        Task { @MainActor in
+            NavigationRouter.shared.handlePushUserInfo(userInfo)
+        }
         completionHandler()
     }
 }

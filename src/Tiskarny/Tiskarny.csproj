@@ -6,12 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tiskarny</RootNamespace>
     <AssemblyName>Tiskarny</AssemblyName>
-    <Version>1.6.0</Version>
-    <AssemblyVersion>1.6.0.0</AssemblyVersion>
-    <FileVersion>1.6.0.0</FileVersion>
+    <Version>1.7.0</Version>
+    <AssemblyVersion>1.7.0.0</AssemblyVersion>
+    <FileVersion>1.7.0.0</FileVersion>
     <Product>Sledování tiskáren</Product>
     <Description>Sledování stavu síťových tiskáren, chyb a tonerů.</Description>
+    <ApplicationIcon>tiskarny.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="tiskarny.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.8" />

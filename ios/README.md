@@ -26,23 +26,25 @@ open Tiskarny.xcodeproj
 
 ## Použití
 
-1. Na přihlášení (nebo v Nastavení): **Načíst .conf** (export z WireGuard), nebo **Ruční nastavení** (klíče z Upravit v WireGuard app).  
-   Systémové VPN profily iOS jiné app nepředá. Pod přepínačem se ukáže název tunelu.
+1. Na přihlášení: **1)** načtěte `.conf` (nebo Ruční nastavení) — app nabídne zapnutí VPN, **2)** zadejte URL serveru a heslo, **3)** Přihlásit.  
+   Systémové VPN profily iOS jiné app nepředá. Konfiguraci lze později měnit v **Nastavení**.
 2. Povolte systémový dialog VPN (profil „Tiskárny“).
-3. Zapněte přepínač **WireGuard (Tiskárny)** — bez opuštění app.
-4. Přihlaste se např. na `http://192.168.0.10:5080`.
+3. Seznam tiskáren funguje i **offline ze cache** (poslední data + push). Detail a toner vyžadují WireGuard.
+4. Přihlášení např. na `http://192.168.0.10:5080`.
 
 Konfigurace je v Keychainu (App Group). `.conf` necommitujte.
 
+Deep link: `tiskarny://printer/<uuid>`, `tiskarny://alerts` (push / widget).
+
 ## Widget + push (APNs)
 
-Hlavní cesta: server při alertu (stejně jako e-mail) pošle **Apple Push** → app zapíše stav do App Group → widget se obnoví **bez WireGuard**.
+Hlavní cesta: server při alertu pošle **Apple Push** → app zapíše **summary + problems** do App Group (plný seznam tiskáren se nepřepisuje) → widget se obnoví **bez WireGuard**. Tap na notifikaci / widget otevře tiskárnu nebo Události.
 
 1. **App Store / běžný provoz:** server má zašifrovaný `apns.sealed` — v Nastavení jen zapněte push. V app se přihlaste a povolte notifikace.
-2. **Vývoj bez balíčku:** v Apple Developer APNs Auth Key (.p8), na serveru **Ruční APNs** (Key ID, Team ID, Bundle ID, .p8). V DB se .p8 ukládá zašifrovaně. V Xcode capability **Push Notifications**.
-3. Token: `POST /api/devices`. Zkušební push v Nastavení.
+2. **Vývoj bez balíčku:** v Apple Developer APNs Auth Key (.p8), na serveru **Ruční APNs**. V Xcode capability **Push Notifications**.
+3. Token: `POST /api/devices` (vyžaduje VPN). App registraci opakuje při otevření a po připojení VPN.
 
-Detail tiskárny v app dál potřebuje WireGuard. Widget / banner notifikace ne.
+Widget: small / medium / large. Stav VPN bere s TTL z tunnelu.
 
 ## Server
 

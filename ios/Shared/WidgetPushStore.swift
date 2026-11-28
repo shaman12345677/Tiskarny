@@ -3,6 +3,7 @@ import WidgetKit
 
 enum WidgetPushStore {
     /// Payload z APNs (`tiskarny`) → App Group cache pro widget (bez VPN).
+    /// Summary + problems — plný seznam tiskáren (`cachedPrinters`) se nepřepisuje.
     static func apply(userInfo: [AnyHashable: Any]) {
         guard let root = userInfo["tiskarny"] as? [String: Any] else { return }
 
@@ -16,9 +17,9 @@ enum WidgetPushStore {
             appVersion: root["appVersion"] as? String ?? ""
         )
 
-        var printers: [PrinterListItemDto] = []
-        if let problems = root["problems"] as? [[String: Any]] {
-            printers = problems.compactMap(parseProblem)
+        var problems: [PrinterListItemDto] = []
+        if let rows = root["problems"] as? [[String: Any]] {
+            problems = rows.compactMap(parseProblem)
         }
 
         let defaults = AppGroup.defaults
@@ -26,9 +27,10 @@ enum WidgetPushStore {
         if let data = try? encoder.encode(summary) {
             defaults.set(data, forKey: AppGroup.summaryKey)
         }
-        if let data = try? encoder.encode(printers) {
-            defaults.set(data, forKey: AppGroup.printersKey)
+        if let data = try? encoder.encode(problems) {
+            defaults.set(data, forKey: AppGroup.problemsKey)
         }
+        AppGroup.setCacheUpdatedAt()
         defaults.synchronize()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -47,7 +49,9 @@ enum WidgetPushStore {
             online: dict["online"] as? Bool ?? true,
             enabled: dict["enabled"] as? Bool ?? true,
             lastPollUtc: nil,
-            lowestTonerPercent: dict["lowestTonerPercent"] as? Int
+            lowestTonerPercent: dict["lowestTonerPercent"] as? Int,
+            model: dict["model"] as? String,
+            display: dict["display"] as? String
         )
     }
 

@@ -8,10 +8,27 @@ final class SessionStore: ObservableObject {
     @Published var summary: SummaryDto?
     @Published var printers: [PrinterListItemDto] = []
     @Published var alerts: [AlertDto] = []
-    @Published var errorMessage: String?
+    @Published var loginError: String?
+    @Published var refreshError: String?
     @Published var isLoading = false
+    @Published private(set) var isStale = false
+    @Published private(set) var lastUpdated: Date?
 
     private var token: String?
+
+    /// Kompatibilita se staršími view — chyba obnovení dat.
+    var errorMessage: String? {
+        get { refreshError ?? loginError }
+        set { refreshError = newValue }
+    }
+
+    var staleBannerText: String {
+        if let lastUpdated {
+            let when = lastUpdated.formatted(date: .omitted, time: .shortened)
+            return "Offline · data z \(when). Zapněte WireGuard pro obnovení."
+        }
+        return "Offline · poslední známá data. Zapněte WireGuard pro obnovení."
+    }
 
     init() {
         let defaults = AppGroup.defaults
@@ -20,6 +37,10 @@ final class SessionStore: ObservableObject {
         baseURLText = storedURL
         token = storedToken
         isLoggedIn = !(storedToken ?? "").isEmpty && !storedURL.isEmpty
+        lastUpdated = AppGroup.cacheUpdatedAt
+        if lastUpdated != nil {
+            isStale = true
+        }
         if let data = defaults.data(forKey: AppGroup.summaryKey),
            let cached = try? JSONDecoder.iso8601.decode(SummaryDto.self, from: data) {
             summary = cached
@@ -28,10 +49,15 @@ final class SessionStore: ObservableObject {
            let cached = try? JSONDecoder.iso8601.decode([PrinterListItemDto].self, from: data) {
             printers = cached
         }
+        if let data = defaults.data(forKey: AppGroup.alertsKey),
+           let cached = try? JSONDecoder.iso8601.decode([AlertDto].self, from: data) {
+            alerts = cached
+        }
     }
 
     func login(password: String) async {
-        errorMessage = nil
+        loginError = nil
+        refreshError = nil
         isLoading = true
         defer { isLoading = false }
         do {
@@ -46,7 +72,7 @@ final class SessionStore: ObservableObject {
             await PushRegistration.shared.syncWithServerIfPossible()
             await refreshAll()
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            loginError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             isLoggedIn = false
         }
     }
@@ -61,9 +87,17 @@ final class SessionStore: ObservableObject {
         summary = nil
         printers = []
         alerts = []
-        AppGroup.defaults.removeObject(forKey: AppGroup.tokenKey)
-        AppGroup.defaults.removeObject(forKey: AppGroup.summaryKey)
-        AppGroup.defaults.removeObject(forKey: AppGroup.printersKey)
+        isStale = false
+        lastUpdated = nil
+        loginError = nil
+        refreshError = nil
+        let defaults = AppGroup.defaults
+        defaults.removeObject(forKey: AppGroup.tokenKey)
+        defaults.removeObject(forKey: AppGroup.summaryKey)
+        defaults.removeObject(forKey: AppGroup.printersKey)
+        defaults.removeObject(forKey: AppGroup.problemsKey)
+        defaults.removeObject(forKey: AppGroup.alertsKey)
+        defaults.removeObject(forKey: AppGroup.cacheUpdatedAtKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -79,12 +113,11 @@ final class SessionStore: ObservableObject {
     }
 
     func refreshAll() async {
-        errorMessage = nil
+        refreshError = nil
         isLoading = true
         defer { isLoading = false }
         do {
             let client = try makeClient()
-            // Odděleně: summary nemá datum → dřív prošlo i když seznam tiskáren padal na Date decode.
             async let summaryTask = Self.capture { try await client.summary() }
             async let printersTask = Self.capture { try await client.printers() }
             async let alertsTask = Self.capture { try await client.alerts() }
@@ -103,13 +136,19 @@ final class SessionStore: ObservableObject {
                 throw error
             }
             if case .failure(let error) = alertsResult {
-                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                refreshError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
 
+            isStale = false
+            lastUpdated = .now
             cacheForWidget()
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            // Ponechat cache — offline režim
+            if summary != nil || !printers.isEmpty {
+                isStale = true
+            }
+            refreshError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             if let apiError = error as? APIClientError, case .http(401, _) = apiError {
                 token = nil
                 isLoggedIn = false
@@ -120,6 +159,11 @@ final class SessionStore: ObservableObject {
 
     func loadPrinter(id: UUID) async throws -> PrinterDetailDto {
         try await makeClient().printer(id: id)
+    }
+
+    func cachedListItem(id: UUID) -> PrinterListItemDto? {
+        printers.first { $0.id == id }
+            ?? AppGroup.loadProblems().first { $0.id == id }
     }
 
     private func makeClient() throws -> APIClient {
@@ -150,6 +194,16 @@ final class SessionStore: ObservableObject {
         }
         if let data = try? encoder.encode(printers) {
             defaults.set(data, forKey: AppGroup.printersKey)
+            let problems = printers.filter { ["error", "warning", "offline"].contains($0.status) }
+            if let problemData = try? encoder.encode(problems) {
+                defaults.set(problemData, forKey: AppGroup.problemsKey)
+            }
+        }
+        if let data = try? encoder.encode(alerts) {
+            defaults.set(data, forKey: AppGroup.alertsKey)
+        }
+        if let lastUpdated {
+            AppGroup.setCacheUpdatedAt(lastUpdated)
         }
     }
 }

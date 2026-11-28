@@ -127,10 +127,35 @@ final class VpnManager: ObservableObject {
             updateStatusText()
             publishVpnStatusForWidget()
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.friendlyError(error)
             updateStatusText()
             publishVpnStatusForWidget()
         }
+    }
+
+    private static func friendlyError(_ error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == NEVPNErrorDomain {
+            switch ns.code {
+            case NEVPNError.configurationInvalid.rawValue:
+                return "VPN konfigurace je neplatná. Naimportujte .conf znovu."
+            case NEVPNError.configurationDisabled.rawValue:
+                return "VPN profil je vypnutý v Nastavení iOS."
+            case NEVPNError.connectionFailed.rawValue:
+                return "Připojení selhalo. Zkontrolujte .conf a síť."
+            case NEVPNError.configurationStale.rawValue:
+                return "VPN profil je zastaralý. Odstraňte konfiguraci a naimportujte znovu."
+            case NEVPNError.configurationReadWriteFailed.rawValue:
+                return "iOS nepovolil uložení VPN profilu. Potvrďte dialog oprávnění."
+            default:
+                break
+            }
+        }
+        let text = error.localizedDescription
+        if text.localizedCaseInsensitiveContains("permission") || text.localizedCaseInsensitiveContains("denied") {
+            return "VPN nebylo povoleno. V Nastavení iOS povolte VPN pro Tiskárny."
+        }
+        return text
     }
 
     private func publishVpnStatusForWidget() {
