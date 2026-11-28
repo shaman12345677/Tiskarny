@@ -9,6 +9,8 @@ namespace Tiskarny.Services;
 
 public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChecker> logger) : BackgroundService
 {
+    public const string DefaultRepo = "shaman12345677/Tiskarny";
+
     private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
     private static readonly HttpClient Http = CreateClient();
@@ -85,23 +87,10 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
             return (true, "Automatické aktualizace jsou vypnuté.");
         }
 
-        var token = settings.Get(SettingKeys.UpdateToken);
-        var repo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny").Trim();
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            logger.LogWarning("Aktualizace přeskočena: v Nastavení chybí GitHub token.");
-            return (false, "V Nastavení chybí GitHub token.");
-        }
-
-        if (string.IsNullOrWhiteSpace(repo) || !repo.Contains('/'))
-        {
-            logger.LogWarning("Aktualizace přeskočena: neplatné GitHub repo ({Repo}).", repo);
-            return (false, "Neplatné GitHub repo. Zadejte vlastník/název.");
-        }
-
+        var repo = DefaultRepo;
         var current = CurrentVersion();
         logger.LogInformation("Kontrola aktualizací pro {Repo}, nainstalováno {Current}.", repo, current);
-        var (release, fetchError) = await FetchLatestAsync(repo, token, ct);
+        var (release, fetchError) = await FetchLatestAsync(repo, ct);
         if (release is null)
         {
             logger.LogWarning("Nepodařilo se načíst nejnovější release z {Repo}: {Error}", repo, fetchError);
@@ -126,7 +115,7 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         var zipPath = Path.Combine(work, release.AssetName);
         var extractPath = Path.Combine(work, "content");
 
-        await DownloadAsync(release.AssetUrl, token, zipPath, ct);
+        await DownloadAsync(release.AssetUrl, zipPath, ct);
         ZipFile.ExtractToDirectory(zipPath, extractPath, overwriteFiles: true);
         var source = FindAppRoot(extractPath);
         if (source is null)
@@ -163,18 +152,15 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         return (true, $"Stahuje se {release.Tag}. Služba se za chvíli restartuje — obnovte stránku.");
     }
 
-    private static async Task<(ReleaseInfo? Release, string? Error)> FetchLatestAsync(string repo, string token, CancellationToken ct)
+    private static async Task<(ReleaseInfo? Release, string? Error)> FetchLatestAsync(string repo, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         using var response = await Http.SendAsync(request, ct);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            return (null, "GitHub token je neplatný nebo vypršel. Vytvořte nový PAT a uložte ho v Nastavení.");
-        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-            return (null, "GitHub token nemá právo číst release. U fine-grained PAT nastavte Contents: Read u tohoto repa.");
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            return (null, "GitHub vrátil 404 — token nemá přístup k soukromému repu, nebo je špatně zadané repo. Fine-grained PAT: vyberte repo Tiskarny a Contents: Read. Classic PAT: scope „repo“.");
+            return (null, "GitHub vrátil 404 — repo nebo release neexistuje, případně ještě není veřejné.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            return (null, "GitHub API odmítlo požadavek (limit / Forbidden). Zkuste to později.");
         if (!response.IsSuccessStatusCode)
             return (null, $"GitHub API odpovědělo {(int)response.StatusCode} {response.ReasonPhrase}.");
 
@@ -197,7 +183,9 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
                     !name.EndsWith("win-x64.zip", StringComparison.OrdinalIgnoreCase))
                     continue;
                 assetName = name;
-                assetUrl = asset.GetProperty("url").GetString();
+                assetUrl = asset.TryGetProperty("browser_download_url", out var browser)
+                    ? browser.GetString()
+                    : asset.GetProperty("url").GetString();
                 break;
             }
         }
@@ -205,11 +193,11 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
         return (new ReleaseInfo(tag, version, assetUrl, assetName), null);
     }
 
-    private static async Task DownloadAsync(string apiAssetUrl, string token, string targetPath, CancellationToken ct)
+    private static async Task DownloadAsync(string assetUrl, string targetPath, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, apiAssetUrl);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Headers.Accept.ParseAdd("application/octet-stream");
+        using var request = new HttpRequestMessage(HttpMethod.Get, assetUrl);
+        if (assetUrl.Contains("api.github.com", StringComparison.OrdinalIgnoreCase))
+            request.Headers.Accept.ParseAdd("application/octet-stream");
         using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         response.EnsureSuccessStatusCode();
         await using var input = await response.Content.ReadAsStreamAsync(ct);

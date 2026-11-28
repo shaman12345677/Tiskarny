@@ -12,7 +12,6 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     public AppPaths Paths { get; } = paths;
     public string AppVersion { get; private set; } = UpdateChecker.CurrentVersionText();
     public bool HasSmtpPassword { get; private set; }
-    public bool HasUpdateToken { get; private set; }
     public bool HasApnsKey { get; private set; }
     public int PushDeviceCount { get; private set; }
 
@@ -155,16 +154,13 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             ApnsBundleId = settings.Get(SettingKeys.ApnsBundleId, "cz.samek.tiskarny"),
             ApnsProduction = settings.Get(SettingKeys.ApnsProduction, "0") == "1",
             ApnsKeyP8 = HasApnsKey ? MailPolicy.SecretMask : "",
-            UpdateEnabled = settings.Get(SettingKeys.UpdateEnabled, "1") == "1",
-            UpdateRepo = settings.Get(SettingKeys.UpdateRepo, "shaman12345677/Tiskarny"),
-            UpdateToken = HasUpdateToken ? MailPolicy.SecretMask : ""
+            UpdateEnabled = settings.Get(SettingKeys.UpdateEnabled, "1") == "1"
         };
     }
 
     private void ReloadFlags()
     {
         HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
-        HasUpdateToken = !string.IsNullOrEmpty(settings.Get(SettingKeys.UpdateToken));
         HasApnsKey = !string.IsNullOrEmpty(settings.Get(SettingKeys.ApnsKeyP8));
         PushDeviceCount = db.PushDevices.Count();
     }
@@ -181,13 +177,6 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (Input.CriticalPercent >= Input.WarningPercent)
         {
             error = "Kritická mez musí být nižší než varování.";
-            return false;
-        }
-
-        var repo = (Input.UpdateRepo ?? "").Trim().Trim('/');
-        if (repo.Length > 0 && !repo.Contains('/'))
-        {
-            error = "GitHub repo zadejte jako vlastník/název, například shaman12345677/Tiskarny.";
             return false;
         }
 
@@ -233,9 +222,6 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!MailPolicy.IsSecretMask(Input.ApnsKeyP8))
             settings.Set(SettingKeys.ApnsKeyP8, (Input.ApnsKeyP8 ?? "").Trim());
         settings.Set(SettingKeys.UpdateEnabled, Input.UpdateEnabled ? "1" : "0");
-        settings.Set(SettingKeys.UpdateRepo, string.IsNullOrWhiteSpace(repo) ? "shaman12345677/Tiskarny" : repo);
-        if (!MailPolicy.IsSecretMask(Input.UpdateToken))
-            settings.Set(SettingKeys.UpdateToken, Input.UpdateToken!.Trim());
         return true;
     }
 
@@ -299,12 +285,6 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         public string? ApnsKeyP8 { get; set; }
 
         public bool UpdateEnabled { get; set; } = true;
-
-        [MaxLength(200)]
-        public string? UpdateRepo { get; set; }
-
-        [MaxLength(400)]
-        public string? UpdateToken { get; set; }
     }
 
     public sealed class PasswordModel

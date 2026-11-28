@@ -169,24 +169,12 @@
             </div>
         </dialog>
         <h3 id="aktualizace">Aktualizace</h3>
-        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Repo musí být soukromé na GitHubu; potřebujete Personal Access Token s právem číst Contents.</p>
+        <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Stahuje se z veřejného GitHub Releases — bez tokenu.</p>
         <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>
         <label class="check">
             <input asp-for="Input.UpdateEnabled" type="checkbox">
             Automaticky stahovat a instalovat aktualizace
         </label>
-        <div class="row-2">
-            <label>
-                GitHub repo
-                <span>tvar vlastník/název</span>
-                <input asp-for="Input.UpdateRepo" placeholder="shaman12345677/Tiskarny" autocomplete="off">
-            </label>
-            <label>
-                GitHub token
-                <span>@(Model.HasUpdateToken ? "Hvězdičky znamenají uložený token. Změna jen po přepsání." : "Zatím neuloženo.")</span>
-                <input asp-for="Input.UpdateToken" type="text" class="secret" autocomplete="off" spellcheck="false" autocapitalize="off">
-            </label>
-        </div>
         <div class="actions">
             <button type="submit">Uložit nastavení</button>
             <button class="secondary" type="submit" asp-page-handler="ZkontrolovatAktualizaci" data-label="Kontroluji…">Zkontrolovat aktualizaci</button>
