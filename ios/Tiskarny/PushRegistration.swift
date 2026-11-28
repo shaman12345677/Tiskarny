@@ -66,7 +66,7 @@ final class PushRegistration: ObservableObject {
             return
         }
         do {
-            try await client.registerDevice(token: token)
+            try await client.registerDevice(token: token, production: Self.usesProductionApns)
             registeredToken = token
             registeredOnServer = true
             lastError = nil
@@ -93,5 +93,14 @@ final class PushRegistration: ObservableObject {
         } else {
             statusText = "Zatím bez tokenu (fyzický iPhone + povolené notifikace)"
         }
+    }
+
+    /// Xcode debug = sandbox; TestFlight / App Store / Release = production.
+    private static var usesProductionApns: Bool {
+        #if DEBUG
+        return false
+        #else
+        return true
+        #endif
     }
 }

@@ -78,10 +78,17 @@ struct APIClient: Sendable {
         try await request(path: "/api/alerts?limit=\(limit)", method: "GET", body: Optional<String>.none as String?, authorized: true)
     }
 
-    func registerDevice(token: String) async throws {
-        struct Body: Encodable { let token: String }
+    func registerDevice(token: String, production: Bool) async throws {
+        struct Body: Encodable {
+            let token: String
+            let production: Bool
+        }
         struct Ok: Decodable { let ok: Bool? }
-        _ = try await request(path: "/api/devices", method: "POST", body: Body(token: token), authorized: true) as Ok
+        _ = try await request(
+            path: "/api/devices",
+            method: "POST",
+            body: Body(token: token, production: production),
+            authorized: true) as Ok
     }
 
     func unregisterDevice(token: String) async throws {

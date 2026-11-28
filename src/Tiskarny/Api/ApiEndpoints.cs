@@ -133,6 +133,7 @@ public static class ApiEndpoints
             {
                 Id = Guid.NewGuid(),
                 Token = token,
+                Production = body?.Production,
                 CreatedUtc = now,
                 LastSeenUtc = now
             });
@@ -140,6 +141,8 @@ public static class ApiEndpoints
         else
         {
             existing.LastSeenUtc = now;
+            if (body?.Production is bool known)
+                existing.Production = known;
         }
 
         await db.SaveChangesAsync(ct);

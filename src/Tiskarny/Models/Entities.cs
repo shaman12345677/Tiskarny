@@ -67,6 +67,8 @@ public sealed class PushDevice
 {
     public Guid Id { get; set; }
     public string Token { get; set; } = "";
+    /// <summary>null = neznámé (zkusit production i sandbox); true = App Store/TestFlight; false = Xcode.</summary>
+    public bool? Production { get; set; }
     public DateTime CreatedUtc { get; set; }
     public DateTime LastSeenUtc { get; set; }
 }

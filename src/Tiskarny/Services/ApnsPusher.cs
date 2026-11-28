@@ -52,14 +52,16 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         if (creds is null)
             return (false, "Chybí App Store APNs balíček (apns.sealed) i ruční Key ID / Team ID / .p8.");
 
-        List<string> tokens;
+        List<DeviceTarget> devices;
         using (var scope = scopes.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-            tokens = await db.PushDevices.AsNoTracking().Select(d => d.Token).ToListAsync(ct);
+            devices = await db.PushDevices.AsNoTracking()
+                .Select(d => new DeviceTarget(d.Token, d.Production))
+                .ToListAsync(ct);
         }
 
-        if (tokens.Count == 0)
+        if (devices.Count == 0)
             return (true, "Žádné registrované iPhony.");
 
         string jwt;
@@ -72,7 +74,6 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
             return (false, "Neplatný APNs .p8 klíč: " + ex.Message);
         }
 
-        var host = creds.Production ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
         var composed = EmailText.Compose(important, settings.Get(SettingKeys.PublicUrl));
         var body = composed?.Subject.Replace("[Tiskárny] ", "", StringComparison.Ordinal) ?? "Nový problém u tiskáren";
 
@@ -129,25 +130,97 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         var json = JsonSerializer.Serialize(payload, JsonOptions);
         var ok = 0;
         var fail = 0;
-        foreach (var token in tokens)
+        string? lastError = null;
+        foreach (var device in devices)
         {
             ct.ThrowIfCancellationRequested();
-            var result = await SendOneAsync(host, creds.BundleId, jwt, token, json, ct);
-            if (result == SendResult.Ok)
+            var result = await SendToDeviceAsync(device, creds.BundleId, jwt, json, ct);
+            if (result.Ok)
                 ok++;
             else
+            {
                 fail++;
-            if (result == SendResult.BadToken)
-                await RemoveTokenAsync(token, ct);
+                lastError = result.Detail;
+            }
         }
 
-        logger.LogInformation("APNs: odesláno {Ok}, selhalo {Fail}, zařízení {Total}", ok, fail, tokens.Count);
-        return fail == 0
-            ? (true, $"Push odeslán na {ok} zařízení.")
-            : (ok > 0, $"Push: OK {ok}, chyba {fail}.");
+        logger.LogInformation("APNs: odesláno {Ok}, selhalo {Fail}, zařízení {Total}", ok, fail, devices.Count);
+        if (fail == 0)
+            return (true, $"Push odeslán na {ok} zařízení.");
+        var hint = string.IsNullOrWhiteSpace(lastError) ? "" : " " + lastError;
+        return (ok > 0, $"Push: OK {ok}, chyba {fail}.{hint}");
     }
 
-    private async Task<SendResult> SendOneAsync(
+    private async Task<(bool Ok, string Detail)> SendToDeviceAsync(
+        DeviceTarget device, string bundleId, string jwt, string json, CancellationToken ct)
+    {
+        var order = HostOrder(device.Production);
+        string? lastDetail = null;
+        foreach (var production in order)
+        {
+            var host = production ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
+            var result = await SendOneAsync(host, bundleId, jwt, device.Token, json, ct);
+            if (result.Status == SendStatus.Ok)
+            {
+                if (device.Production != production)
+                    await RememberEnvironmentAsync(device.Token, production, ct);
+                return (true, "");
+            }
+
+            lastDetail = result.Detail;
+            // BadDeviceToken často = špatné prostředí — zkus druhý host, token nesmazávej.
+            if (result.Status == SendStatus.BadToken && order.Count > 1 && production == order[0])
+                continue;
+
+            if (result.Status == SendStatus.Unregistered)
+            {
+                await RemoveTokenAsync(device.Token, ct);
+                return (false, lastDetail ?? "Token už není platný.");
+            }
+
+            // Oba hosty BadDeviceToken → smazat.
+            if (result.Status == SendStatus.BadToken && production == order[^1])
+            {
+                await RemoveTokenAsync(device.Token, ct);
+                return (false, lastDetail ?? "Neplatný token (sandbox vs production?).");
+            }
+
+            return (false, lastDetail ?? "APNs chyba.");
+        }
+
+        return (false, lastDetail ?? "APNs chyba.");
+    }
+
+    private static List<bool> HostOrder(bool? known)
+    {
+        if (known == true)
+            return [true];
+        if (known == false)
+            return [false];
+        // Neznámé: App Store default + Xcode fallback.
+        return [true, false];
+    }
+
+    private async Task RememberEnvironmentAsync(string token, bool production, CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+            await db.PushDevices
+                .Where(d => d.Token == token)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.Production, production), ct);
+            logger.LogInformation("APNs: token …{Tail} označen jako {Env}",
+                token.Length > 8 ? token[^8..] : token,
+                production ? "production" : "sandbox");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Nepodařilo se uložit APNs prostředí tokenu");
+        }
+    }
+
+    private async Task<(SendStatus Status, string Detail)> SendOneAsync(
         string host, string bundleId, string jwt, string token, string json, CancellationToken ct)
     {
         try
@@ -165,23 +238,53 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
 
             using var response = await http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode)
-                return SendResult.Ok;
+                return (SendStatus.Ok, "");
 
             var responseBody = await response.Content.ReadAsStringAsync(ct);
-            logger.LogWarning("APNs {Status} pro token …{Tail}: {Body}",
+            var reason = TryReadReason(responseBody);
+            var env = host.Contains("sandbox", StringComparison.OrdinalIgnoreCase) ? "sandbox" : "production";
+            logger.LogWarning("APNs {Status} ({Env}) pro token …{Tail}: {Body}",
                 (int)response.StatusCode,
+                env,
                 token.Length > 8 ? token[^8..] : token,
                 responseBody);
 
-            if (response.StatusCode is HttpStatusCode.Gone or HttpStatusCode.BadRequest)
-                return SendResult.BadToken;
-            return SendResult.Error;
+            var detail = string.IsNullOrEmpty(reason)
+                ? $"HTTP {(int)response.StatusCode} ({env})"
+                : $"{reason} ({env})";
+
+            if (response.StatusCode == HttpStatusCode.Gone
+                || string.Equals(reason, "Unregistered", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(reason, "ExpiredToken", StringComparison.OrdinalIgnoreCase))
+                return (SendStatus.Unregistered, detail);
+
+            if (response.StatusCode == HttpStatusCode.BadRequest
+                || string.Equals(reason, "BadDeviceToken", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(reason, "DeviceTokenNotForTopic", StringComparison.OrdinalIgnoreCase))
+                return (SendStatus.BadToken, detail);
+
+            return (SendStatus.Error, detail);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "APNs odeslání selhalo");
-            return SendResult.Error;
+            return (SendStatus.Error, ex.Message);
         }
+    }
+
+    private static string TryReadReason(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("reason", out var reason))
+                return reason.GetString() ?? "";
+        }
+        catch
+        {
+        }
+
+        return "";
     }
 
     private async Task RemoveTokenAsync(string token, CancellationToken ct)
@@ -256,10 +359,13 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         return alert.Severity == "critical" ? "error" : "warning";
     }
 
-    private enum SendResult
+    private sealed record DeviceTarget(string Token, bool? Production);
+
+    private enum SendStatus
     {
         Ok,
         BadToken,
+        Unregistered,
         Error
     }
 }

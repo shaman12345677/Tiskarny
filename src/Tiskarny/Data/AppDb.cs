@@ -158,6 +158,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             """
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_PushDevices_Token" ON "PushDevices" ("Token");
             """);
+        TryAddColumn(db, """ALTER TABLE "PushDevices" ADD COLUMN "Production" INTEGER NULL;""");
     }
 
     private static void TryAddColumn(AppDb db, string sql)
