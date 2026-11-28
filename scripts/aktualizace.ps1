@@ -18,6 +18,36 @@ function Write-Log([string]$message) {
     Add-Content -Path $logFile -Value $line -Encoding UTF8
 }
 
+function Stop-TiskarnyProcesses([string]$installDir) {
+    $target = [System.IO.Path]::GetFullPath($installDir).TrimEnd('\')
+    Get-CimInstance Win32_Process -Filter "Name = 'Tiskarny.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+        $path = $_.ExecutablePath
+        if (-not $path) { return }
+        $full = [System.IO.Path]::GetFullPath($path)
+        if ($full.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Log ("Ukončuji proces PID {0}: {1}" -f $_.ProcessId, $full)
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Copy-WithRetry([string]$sourceDir, [string]$destDir, [int]$attempts = 8) {
+    $lastError = $null
+    for ($i = 1; $i -le $attempts; $i++) {
+        try {
+            Copy-Item -Path (Join-Path $sourceDir "*") -Destination $destDir -Recurse -Force
+            return
+        }
+        catch {
+            $lastError = $_
+            Write-Log ("Kopírování selhalo (pokus {0}/{1}): {2}" -f $i, $attempts, $_.Exception.Message)
+            Stop-TiskarnyProcesses $destDir
+            Start-Sleep -Seconds (2 * $i)
+        }
+    }
+    throw $lastError
+}
+
 try {
     Write-Log "Aktualizace ze zdroje: $Zdroj -> $Cil"
     $exe = Join-Path $Zdroj "Tiskarny.exe"
@@ -37,6 +67,11 @@ try {
         }
     }
 
+    # Po Stop-Service někdy ještě drží DLL (clrjit.dll) — dořež zbylé procesy z instalace.
+    Stop-TiskarnyProcesses $Cil
+    Start-Sleep -Seconds 2
+    Stop-TiskarnyProcesses $Cil
+
     $settingsPath = Join-Path $Cil "appsettings.json"
     $preservedUrls = $null
     if (Test-Path $settingsPath) {
@@ -49,7 +84,7 @@ try {
 
     New-Item -ItemType Directory -Force -Path $Cil | Out-Null
     Write-Log "Kopíruji soubory"
-    Copy-Item -Path (Join-Path $Zdroj "*") -Destination $Cil -Recurse -Force
+    Copy-WithRetry -sourceDir $Zdroj -destDir $Cil
 
     if ($preservedUrls -and (Test-Path $settingsPath)) {
         $json = Get-Content $settingsPath -Raw -Encoding UTF8

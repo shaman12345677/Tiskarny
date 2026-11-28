@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Tiskarny</RootNamespace>
     <AssemblyName>Tiskarny</AssemblyName>
-    <Version>1.5.4</Version>
-    <AssemblyVersion>1.5.4.0</AssemblyVersion>
-    <FileVersion>1.5.4.0</FileVersion>
+    <Version>1.5.5</Version>
+    <AssemblyVersion>1.5.5.0</AssemblyVersion>
+    <FileVersion>1.5.5.0</FileVersion>
     <Product>Sledování tiskáren</Product>
     <Description>Sledování stavu síťových tiskáren, chyb a tonerů.</Description>
   </PropertyGroup>
