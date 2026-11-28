@@ -138,9 +138,13 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             """);
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountMono" INTEGER NULL;""");
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountColor" INTEGER NULL;""");
-        TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "NotifiedState" TEXT NULL;""");
-        TryAddColumn(db, """ALTER TABLE "Alerts" ADD COLUMN "Fingerprint" TEXT NULL;""");
+        TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "NotifiedState" TEXT NOT NULL DEFAULT '';""");
+        TryAddColumn(db, """ALTER TABLE "Alerts" ADD COLUMN "Fingerprint" TEXT NOT NULL DEFAULT '';""");
         TryAddColumn(db, """ALTER TABLE "Alerts" ADD COLUMN "Notified" INTEGER NOT NULL DEFAULT 0;""");
+        // Starší DB mohly mít NULL po dřívější migraci — EF pak padá na GetString.
+        db.Database.ExecuteSqlRaw("""UPDATE "Printers" SET "NotifiedState" = '' WHERE "NotifiedState" IS NULL;""");
+        db.Database.ExecuteSqlRaw("""UPDATE "Alerts" SET "Fingerprint" = '' WHERE "Fingerprint" IS NULL;""");
+        db.Database.ExecuteSqlRaw("""UPDATE "Alerts" SET "Notified" = 0 WHERE "Notified" IS NULL;""");
         db.Database.ExecuteSqlRaw(
             """
             CREATE TABLE IF NOT EXISTS "PushDevices" (
@@ -162,7 +166,9 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         {
             db.Database.ExecuteSqlRaw(sql);
         }
-        catch (Exception ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
+        catch (Exception ex) when (
+            ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase)
+            || (ex.InnerException?.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase) ?? false))
         {
         }
     }
