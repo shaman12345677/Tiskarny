@@ -28,6 +28,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             entity.Property(p => p.Model).HasMaxLength(300);
             entity.Property(p => p.Serial).HasMaxLength(120);
             entity.Property(p => p.Display).HasMaxLength(500);
+            entity.Property(p => p.NotifiedState).HasMaxLength(4000);
             entity.HasIndex(p => p.Host);
         });
 
@@ -50,8 +51,10 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             entity.Property(a => a.Id).ValueGeneratedNever();
             entity.Property(a => a.Severity).HasMaxLength(16);
             entity.Property(a => a.Message).HasMaxLength(500);
+            entity.Property(a => a.Fingerprint).HasMaxLength(200);
             entity.HasIndex(a => a.CreatedUtc);
             entity.HasIndex(a => a.IsRead);
+            entity.HasIndex(a => a.Fingerprint);
             entity.HasOne(a => a.Printer)
                 .WithMany(p => p.Alerts)
                 .HasForeignKey(a => a.PrinterId)
@@ -135,6 +138,9 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             """);
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountMono" INTEGER NULL;""");
         TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "PageCountColor" INTEGER NULL;""");
+        TryAddColumn(db, """ALTER TABLE "Printers" ADD COLUMN "NotifiedState" TEXT NULL;""");
+        TryAddColumn(db, """ALTER TABLE "Alerts" ADD COLUMN "Fingerprint" TEXT NULL;""");
+        TryAddColumn(db, """ALTER TABLE "Alerts" ADD COLUMN "Notified" INTEGER NOT NULL DEFAULT 0;""");
         db.Database.ExecuteSqlRaw(
             """
             CREATE TABLE IF NOT EXISTS "PushDevices" (

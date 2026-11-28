@@ -145,6 +145,9 @@ public sealed class MonitoringService(
             var now = DateTime.UtcNow;
             foreach (var alert in alerts)
             {
+                if (alert.Severity == "info" && !string.IsNullOrWhiteSpace(alert.Key))
+                    printer.NotifiedState = FingerprintSet.Remove(printer.NotifiedState, alert.Key);
+
                 db.Alerts.Add(new PrinterAlert
                 {
                     Id = Guid.NewGuid(),
@@ -152,7 +155,9 @@ public sealed class MonitoringService(
                     CreatedUtc = now,
                     Severity = alert.Severity,
                     Message = Cut(alert.Message, 500),
-                    IsRead = false
+                    Fingerprint = alert.Key ?? "",
+                    IsRead = false,
+                    Notified = false
                 });
             }
 
@@ -173,21 +178,39 @@ public sealed class MonitoringService(
         using var scope = scopes.CreateScope();
         var settings = scope.ServiceProvider.GetRequiredService<SettingsStore>();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+
+        var actionable = alerts.Where(a => a.Severity is "warning" or "critical").ToList();
+        if (actionable.Count == 0)
+            return;
+
+        var printerIds = actionable.Select(a => a.PrinterId).Distinct().ToList();
+        var printers = await db.Printers.Where(p => printerIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        var fresh = actionable.Where(a =>
+            string.IsNullOrWhiteSpace(a.Key)
+            || !printers.TryGetValue(a.PrinterId, out var printer)
+            || !FingerprintSet.Contains(printer.NotifiedState, a.Key)).ToList();
+        if (fresh.Count == 0)
+            return;
+
         var summary = await BuildSummaryAsync(db, settings, ct);
+        var withinWindow = MailPolicy.IsWithinSendWindow(settings);
+        var mailHandled = false;
+        var pushHandled = false;
 
         try
         {
-            if (!string.IsNullOrWhiteSpace(settings.Get(SettingKeys.SmtpHost)))
+            if (string.IsNullOrWhiteSpace(settings.Get(SettingKeys.SmtpHost)))
+                mailHandled = true;
+            else if (!withinWindow)
+                logger.LogInformation("E-mail přeskočen — mimo povolený čas odesílání.");
+            else
             {
-                if (!MailPolicy.IsWithinSendWindow(settings))
-                    logger.LogInformation("E-mail přeskočen — mimo povolený čas odesílání.");
+                var mailer = scope.ServiceProvider.GetRequiredService<Mailer>();
+                var result = await mailer.SendAsync(fresh, settings, ct);
+                if (!result.Ok)
+                    logger.LogWarning("E-mail se nepodařilo odeslat: {Detail}", result.Detail);
                 else
-                {
-                    var mailer = scope.ServiceProvider.GetRequiredService<Mailer>();
-                    var result = await mailer.SendAsync(alerts, settings, ct);
-                    if (!result.Ok)
-                        logger.LogWarning("E-mail se nepodařilo odeslat: {Detail}", result.Detail);
-                }
+                    mailHandled = true;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -197,15 +220,50 @@ public sealed class MonitoringService(
 
         try
         {
-            var apns = scope.ServiceProvider.GetRequiredService<ApnsPusher>();
-            var push = await apns.SendAsync(alerts, settings, summary, ct);
-            if (!push.Ok)
-                logger.LogWarning("APNs se nepodařilo odeslat: {Detail}", push.Detail);
+            if (settings.Get(SettingKeys.ApnsEnabled, "0") != "1")
+                pushHandled = true;
+            else if (!withinWindow)
+                logger.LogInformation("Push přeskočen — mimo povolený čas odesílání.");
+            else
+            {
+                var apns = scope.ServiceProvider.GetRequiredService<ApnsPusher>();
+                var push = await apns.SendAsync(fresh, settings, summary, ct);
+                if (!push.Ok)
+                    logger.LogWarning("APNs se nepodařilo odeslat: {Detail}", push.Detail);
+                else
+                    pushHandled = true;
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Odeslání APNs selhalo");
         }
+
+        if (!mailHandled && !pushHandled)
+            return;
+
+        foreach (var group in fresh.GroupBy(a => a.PrinterId))
+        {
+            if (!printers.TryGetValue(group.Key, out var printer))
+                continue;
+            var keys = group.Select(a => a.Key).Where(k => !string.IsNullOrWhiteSpace(k)).ToArray();
+            if (keys.Length > 0)
+                printer.NotifiedState = FingerprintSet.Add(printer.NotifiedState, keys);
+        }
+
+        var fingerprints = fresh
+            .Where(a => !string.IsNullOrWhiteSpace(a.Key))
+            .Select(a => a.Key)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (fingerprints.Count > 0)
+        {
+            await db.Alerts
+                .Where(a => printerIds.Contains(a.PrinterId) && fingerprints.Contains(a.Fingerprint) && !a.Notified)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(a => a.Notified, true), ct);
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task<Api.SummaryDto> BuildSummaryAsync(AppDb db, SettingsStore settings, CancellationToken ct)

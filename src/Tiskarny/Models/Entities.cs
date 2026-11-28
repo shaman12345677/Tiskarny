@@ -23,6 +23,8 @@ public sealed class Printer
     public int? PageCountMono { get; set; }
     public int? PageCountColor { get; set; }
     public string ProblemState { get; set; } = "";
+    /// <summary>Aktivní fingerprinty už odeslaných / přečtených problémů (jeden klíč na řádek).</summary>
+    public string NotifiedState { get; set; } = "";
     public DateTime? LastPollUtc { get; set; }
     public DateTime? LastSuccessUtc { get; set; }
     public DateTime CreatedUtc { get; set; }
@@ -76,7 +78,9 @@ public sealed class PrinterAlert
     public DateTime CreatedUtc { get; set; }
     public string Severity { get; set; } = "info";
     public string Message { get; set; } = "";
+    public string Fingerprint { get; set; } = "";
     public bool IsRead { get; set; }
+    public bool Notified { get; set; }
     public Printer? Printer { get; set; }
 }
 

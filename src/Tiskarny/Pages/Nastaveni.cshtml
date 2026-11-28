@@ -99,10 +99,10 @@
             <input asp-for="Input.MailOffline" type="checkbox">
             Nedostupná tiskárna (neodpovídá na SNMP)
         </label>
-        <h3>Kdy smí odejít e-mail</h3>
+        <h3>Kdy smí odejít e-mail a push</h3>
         <label class="check">
             <input asp-for="Input.MailWindowEnabled" type="checkbox">
-            Omezit odesílání na denní dobu (mimo interval se e-mail nepošle)
+            Omezit odesílání na denní dobu (mimo interval se e-mail ani push nepošle)
         </label>
         <div class="row-2">
             <label>
@@ -114,7 +114,7 @@
                 <input asp-for="Input.MailWindowEnd" type="time">
             </label>
         </div>
-        <p class="hint">Čas je podle pásma Evropa/Praha. Například 06:00–22:00 = v noci maily nechodí.</p>
+        <p class="hint">Čas je podle pásma Evropa/Praha. Například 06:00–22:00 = v noci maily ani push nechodí. Zkušební push tohle omezení nebere.</p>
         <h3>iPhone widget (APNs)</h3>
         <p class="hint">Stejné události jako e-mail se pošlou na iPhone a obnoví widget — bez WireGuard. Údaje z Apple Developer zadáte v Nastavení.</p>
         <div class="apns-row">

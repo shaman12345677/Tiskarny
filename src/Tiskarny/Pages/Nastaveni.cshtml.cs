@@ -48,7 +48,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         }
 
         await db.SaveChangesAsync(ct);
-        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Tohle je zkušební zpráva ze sledování tiskáren.", MailPolicy.CategoryWarning);
+        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Tohle je zkušební zpráva ze sledování tiskáren.", "test", MailPolicy.CategoryWarning);
         var result = await mailer.SendAsync([sample], settings, ct, ignoreSendWindow: true);
         if (result.Ok)
             TempData["Ok"] = result.Detail;
@@ -67,7 +67,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         }
 
         await db.SaveChangesAsync(ct);
-        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Zkušební push pro widget Tiskárny.", MailPolicy.CategoryWarning);
+        var sample = new RaisedAlert(Guid.Empty, "Zkušební tiskárna", "warning", "Zkušební push pro widget Tiskárny.", "test", MailPolicy.CategoryWarning);
         var summary = new Api.SummaryDto(0, 1, 0, 0, 1, "—", UpdateChecker.CurrentVersionText());
         var result = await apns.SendAsync([sample], settings, summary, ct, ignoreFilters: true);
         if (result.Ok)

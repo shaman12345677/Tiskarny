@@ -39,6 +39,9 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         if (settings.Get(SettingKeys.ApnsEnabled, "0") != "1")
             return (true, "APNs je vypnuté.");
 
+        if (!ignoreFilters && !MailPolicy.IsWithinSendWindow(settings))
+            return (true, "Mimo povolený čas odesílání — push se neodeslal.");
+
         var filtered = ignoreFilters ? alerts : MailPolicy.FilterForMail(alerts, settings);
         var important = filtered.Where(a => a.Severity is "warning" or "critical").ToList();
         if (important.Count == 0)

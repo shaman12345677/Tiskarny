@@ -163,13 +163,36 @@ public class HealthTests
     {
         var mail = EmailText.Compose(
         [
-            new RaisedAlert(Id, "Účtárna", "info", "Doplněno"),
-            new RaisedAlert(Id, "Účtárna", "warning", "Málo: Black (10 %)")
+            new RaisedAlert(Id, "Účtárna", "info", "Doplněno", "toner|1"),
+            new RaisedAlert(Id, "Účtárna", "warning", "Málo: Black (10 %)", "toner|1", MailPolicy.CategoryWarning)
         ], "http://server:5080");
         Assert.NotNull(mail);
         Assert.Contains("Účtárna", mail.Value.Subject);
         Assert.Contains("http://server:5080/tiskarna/" + Id, mail.Value.Body);
         Assert.DoesNotContain("Doplněno", mail.Value.Body);
+    }
+
+    [Fact]
+    public void DiffAlertsCarryFingerprintKeys()
+    {
+        var online = State(true, [], []);
+        var offline = State(false, [], []);
+        var down = HealthEvaluator.Diff(Id, "Účtárna", online, offline, Limits);
+        Assert.Contains(down, a => a.Key == "offline" && a.Severity == "critical");
+        var back = HealthEvaluator.Diff(Id, "Účtárna", offline, online, Limits);
+        Assert.Contains(back, a => a.Key == "online" && a.Severity == "info");
+    }
+
+    [Fact]
+    public void FingerprintSetAddRemove()
+    {
+        var state = FingerprintSet.Add(null, "offline", "toner|1");
+        Assert.True(FingerprintSet.Contains(state, "offline"));
+        state = FingerprintSet.Remove(state, "online");
+        Assert.False(FingerprintSet.Contains(state, "offline"));
+        Assert.True(FingerprintSet.Contains(state, "toner|1"));
+        state = FingerprintSet.Remove(state, "toner|1");
+        Assert.Equal("", state);
     }
 
     private static ObservedState State(bool online, IReadOnlyList<DeviceProblem> problems, IReadOnlyList<SupplySnapshot> supplies) =>

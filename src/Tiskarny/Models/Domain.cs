@@ -40,7 +40,52 @@ public sealed record ObservedState(
 
 public sealed record Presentation(string Status, string Message);
 
-public sealed record RaisedAlert(Guid PrinterId, string PrinterName, string Severity, string Message, string Category = "other");
+public sealed record RaisedAlert(
+    Guid PrinterId,
+    string PrinterName,
+    string Severity,
+    string Message,
+    string Key = "",
+    string Category = "other");
+
+public static class FingerprintSet
+{
+    public static HashSet<string> Decode(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.Ordinal);
+
+    public static string Encode(IEnumerable<string> keys) =>
+        string.Join('\n', keys
+            .Where(k => !string.IsNullOrWhiteSpace(k))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(k => k, StringComparer.Ordinal));
+
+    public static string Add(string? text, params string[] keys)
+    {
+        var set = Decode(text);
+        foreach (var key in keys)
+        {
+            if (!string.IsNullOrWhiteSpace(key))
+                set.Add(key);
+        }
+
+        return Encode(set);
+    }
+
+    public static string Remove(string? text, string key)
+    {
+        var set = Decode(text);
+        set.Remove(key);
+        if (key == "online")
+            set.Remove("offline");
+        return Encode(set);
+    }
+
+    public static bool Contains(string? text, string key) =>
+        !string.IsNullOrWhiteSpace(key) && Decode(text).Contains(key);
+}
 
 public static class ProblemCodec
 {

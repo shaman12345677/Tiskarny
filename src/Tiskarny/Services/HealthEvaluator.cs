@@ -107,7 +107,13 @@ public static class HealthEvaluator
     {
         var alerts = new List<RaisedAlert>();
         void Add(string severity, string message, string key, string? supplyKind = null) =>
-            alerts.Add(new RaisedAlert(printerId, printerName, severity, message, MailPolicy.CategoryOf(severity, key, supplyKind)));
+            alerts.Add(new RaisedAlert(
+                printerId,
+                printerName,
+                severity,
+                message,
+                key,
+                MailPolicy.CategoryOf(severity, key, supplyKind)));
 
         if (!current.Online)
         {
