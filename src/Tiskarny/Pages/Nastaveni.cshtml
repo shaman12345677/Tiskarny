@@ -137,26 +137,44 @@
             </div>
         </dialog>
         <h3>iPhone widget (APNs)</h3>
-        <p class="hint">Stejné události jako e-mail se pošlou na iPhone a obnoví widget — bez WireGuard. Údaje z Apple Developer zadáte v Nastavení.</p>
+        <p class="hint">Stejné události jako e-mail se pošlou na iPhone a obnoví widget — bez WireGuard. Po přihlášení v App Store aplikaci se telefon zaregistruje sám.</p>
         <div class="apns-row">
             <label class="check">
                 <input asp-for="Input.ApnsEnabled" type="checkbox">
                 Posílat push na iPhone / widget
             </label>
-            <button type="button" class="secondary" id="apns-open">Nastavení</button>
+            @if (!Model.HasBundledApns)
+            {
+                <button type="button" class="secondary" id="apns-open">Ruční APNs</button>
+            }
+            else
+            {
+                <button class="secondary" type="submit" asp-page-handler="ZkusitPush" data-label="Odesílám…">Zkušební push</button>
+            }
         </div>
         <p class="hint">
-            @(Model.HasApnsKey && !string.IsNullOrWhiteSpace(Model.Input.ApnsKeyId) && !string.IsNullOrWhiteSpace(Model.Input.ApnsTeamId)
-                ? "Údaje jsou vyplněné."
-                : "Zatím není nastavené.")
+            @if (Model.HasBundledApns)
+            {
+                <text>App Store klíč je připravený (zašifrovaný v instalaci).</text>
+            }
+            else if (Model.ApnsReady)
+            {
+                <text>Ruční APNs údaje jsou vyplněné.</text>
+            }
+            else
+            {
+                <text>Zatím není připravený APNs klíč (chybí apns.sealed).</text>
+            }
             Registrovaných iPhonů: <strong>@Model.PushDeviceCount</strong>
         </p>
+        @if (!Model.HasBundledApns)
+        {
         <dialog id="apns-dialog" class="modal">
             <div class="modal-head">
-                <h3>Push / widget</h3>
+                <h3>Push / widget (vývoj)</h3>
                 <button type="button" class="secondary" id="apns-close" aria-label="Zavřít">Zavřít</button>
             </div>
-            <p class="hint">Key ID, Team ID a .p8 klíč z Apple Developer (Certificates, Identifiers &amp; Profiles → Keys). Bundle ID musí sedět s app.</p>
+            <p class="hint">Jen když chybí App Store balíček. Key ID, Team ID a .p8 z Apple Developer. V databázi se .p8 ukládá zašifrovaně.</p>
             <div class="fields">
                 <div class="row-2">
                     <label>
@@ -189,6 +207,7 @@
                 <button class="secondary" type="submit" asp-page-handler="ZkusitPush" data-label="Odesílám…">Poslat zkušební push</button>
             </div>
         </dialog>
+        }
         <h3 id="aktualizace">Aktualizace</h3>
         <p class="hint">Kontrola nové verze běží automaticky po startu a pak jednou denně. Stahuje se z veřejného GitHub Releases — bez tokenu.</p>
         <p class="hint">Nainstalovaná verze: <strong>@Model.AppVersion</strong></p>

@@ -115,6 +115,7 @@ using (var scope = app.Services.CreateScope())
     db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
     AppDb.UpgradeSchema(db);
     DbSeeder.Seed(db);
+    EncryptLegacySecrets(db);
 }
 
 if (!app.Environment.IsDevelopment())
@@ -169,3 +170,25 @@ static bool IsOpen(PathString path) =>
     || path.StartsWithSegments("/css")
     || path.StartsWithSegments("/favicon.svg")
     || path.StartsWithSegments("/chyba");
+
+static void EncryptLegacySecrets(AppDb db)
+{
+    string[] keys =
+    [
+        SettingKeys.SmtpPassword,
+        SettingKeys.ApnsKeyP8,
+        SettingKeys.UpdateToken
+    ];
+    var changed = false;
+    foreach (var key in keys)
+    {
+        var row = db.Settings.Find(key);
+        if (row is null || string.IsNullOrEmpty(row.Value) || Tiskarny.Security.SecretBox.IsSealed(row.Value))
+            continue;
+        row.Value = Tiskarny.Security.SecretBox.Seal(row.Value);
+        changed = true;
+    }
+
+    if (changed)
+        db.SaveChanges();
+}

@@ -148,12 +148,23 @@ public static class Cas
 
 public sealed class SettingsStore(AppDb db)
 {
+    private static readonly HashSet<string> EncryptedKeys = new(StringComparer.Ordinal)
+    {
+        SettingKeys.SmtpPassword,
+        SettingKeys.ApnsKeyP8,
+        SettingKeys.UpdateToken
+    };
+
     private Dictionary<string, string>? cache;
 
     public string Get(string key, string fallback = "")
     {
         var all = All();
-        return all.TryGetValue(key, out var value) && value.Length > 0 ? value : fallback;
+        if (!all.TryGetValue(key, out var value) || value.Length == 0)
+            return fallback;
+        if (EncryptedKeys.Contains(key) && Security.SecretBox.IsSealed(value))
+            return Security.SecretBox.TryUnseal(value, out var plain) ? plain : fallback;
+        return value;
     }
 
     public int GetInt(string key, int fallback) =>
@@ -164,6 +175,8 @@ public sealed class SettingsStore(AppDb db)
     public void Set(string key, string value)
     {
         cache = null;
+        if (EncryptedKeys.Contains(key) && value.Length > 0 && !Security.SecretBox.IsSealed(value))
+            value = Security.SecretBox.Seal(value);
         var row = db.Settings.Find(key);
         if (row is null)
             db.Settings.Add(new Setting { Key = key, Value = value });

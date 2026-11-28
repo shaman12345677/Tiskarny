@@ -38,11 +38,9 @@ Konfigurace je v Keychainu (App Group). `.conf` necommitujte.
 
 Hlavní cesta: server při alertu (stejně jako e-mail) pošle **Apple Push** → app zapíše stav do App Group → widget se obnoví **bez WireGuard**.
 
-1. V Apple Developer: App ID s Push Notifications, vytvořte **APNs Auth Key (.p8)**.
-2. Na serveru v **Nastavení → iPhone widget (APNs)** vyplňte Key ID, Team ID, Bundle ID, .p8, zapněte push (Production pro TestFlight).
-3. V Xcode u app zapněte capability **Push Notifications** (+ App Groups už máte).
-4. Přihlaste se v iOS app (povolte notifikace) — token se uloží na server (`POST /api/devices`).
-5. Zkušební push: tlačítko **Poslat zkušební push** v Nastavení.
+1. **App Store / běžný provoz:** server má zašifrovaný `apns.sealed` — v Nastavení jen zapněte push. V app se přihlaste a povolte notifikace.
+2. **Vývoj bez balíčku:** v Apple Developer APNs Auth Key (.p8), na serveru **Ruční APNs** (Key ID, Team ID, Bundle ID, .p8). V DB se .p8 ukládá zašifrovaně. V Xcode capability **Push Notifications**.
+3. Token: `POST /api/devices`. Zkušební push v Nastavení.
 
 Detail tiskárny v app dál potřebuje WireGuard. Widget / banner notifikace ne.
 

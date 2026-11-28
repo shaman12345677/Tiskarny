@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Tiskarny.Data;
 using Tiskarny.Models;
+using Tiskarny.Security;
 using Tiskarny.Services;
 
 namespace Tiskarny.Pages;
@@ -13,6 +14,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     public string AppVersion { get; private set; } = UpdateChecker.CurrentVersionText();
     public bool HasSmtpPassword { get; private set; }
     public bool HasApnsKey { get; private set; }
+    public bool HasBundledApns { get; private set; }
+    public bool ApnsReady { get; private set; }
     public int PushDeviceCount { get; private set; }
     public bool OpenHesloDialog { get; private set; }
 
@@ -152,12 +155,12 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
             MailWindowEnabled = settings.Get(SettingKeys.MailWindowEnabled, "0") == "1",
             MailWindowStart = settings.Get(SettingKeys.MailWindowStart, "06:00"),
             MailWindowEnd = settings.Get(SettingKeys.MailWindowEnd, "22:00"),
-            ApnsEnabled = settings.Get(SettingKeys.ApnsEnabled, "0") == "1",
-            ApnsKeyId = settings.Get(SettingKeys.ApnsKeyId),
-            ApnsTeamId = settings.Get(SettingKeys.ApnsTeamId),
-            ApnsBundleId = settings.Get(SettingKeys.ApnsBundleId, "cz.samek.tiskarny"),
-            ApnsProduction = settings.Get(SettingKeys.ApnsProduction, "0") == "1",
-            ApnsKeyP8 = HasApnsKey ? MailPolicy.SecretMask : "",
+            ApnsEnabled = settings.Get(SettingKeys.ApnsEnabled, HasBundledApns ? "1" : "0") == "1",
+            ApnsKeyId = HasBundledApns ? "" : settings.Get(SettingKeys.ApnsKeyId),
+            ApnsTeamId = HasBundledApns ? "" : settings.Get(SettingKeys.ApnsTeamId),
+            ApnsBundleId = settings.Get(SettingKeys.ApnsBundleId, BundledApns.DefaultBundleId),
+            ApnsProduction = settings.Get(SettingKeys.ApnsProduction, "1") == "1",
+            ApnsKeyP8 = HasApnsKey && !HasBundledApns ? MailPolicy.SecretMask : "",
             UpdateEnabled = settings.Get(SettingKeys.UpdateEnabled, "1") == "1"
         };
     }
@@ -166,6 +169,8 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     {
         HasSmtpPassword = !string.IsNullOrEmpty(settings.Get(SettingKeys.SmtpPassword));
         HasApnsKey = !string.IsNullOrEmpty(settings.Get(SettingKeys.ApnsKeyP8));
+        HasBundledApns = BundledApns.IsAvailable;
+        ApnsReady = BundledApns.Resolve(settings.Get) is not null;
         PushDeviceCount = db.PushDevices.Count();
     }
 
@@ -219,12 +224,16 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         settings.Set(SettingKeys.MailWindowStart, string.IsNullOrWhiteSpace(Input.MailWindowStart) ? "06:00" : Input.MailWindowStart.Trim());
         settings.Set(SettingKeys.MailWindowEnd, string.IsNullOrWhiteSpace(Input.MailWindowEnd) ? "22:00" : Input.MailWindowEnd.Trim());
         settings.Set(SettingKeys.ApnsEnabled, Input.ApnsEnabled ? "1" : "0");
-        settings.Set(SettingKeys.ApnsKeyId, (Input.ApnsKeyId ?? "").Trim());
-        settings.Set(SettingKeys.ApnsTeamId, (Input.ApnsTeamId ?? "").Trim());
-        settings.Set(SettingKeys.ApnsBundleId, string.IsNullOrWhiteSpace(Input.ApnsBundleId) ? "cz.samek.tiskarny" : Input.ApnsBundleId.Trim());
-        settings.Set(SettingKeys.ApnsProduction, Input.ApnsProduction ? "1" : "0");
-        if (!MailPolicy.IsSecretMask(Input.ApnsKeyP8))
-            settings.Set(SettingKeys.ApnsKeyP8, (Input.ApnsKeyP8 ?? "").Trim());
+        // App Store balíček: Key/Team/.p8 se z UI neukládají (zůstávají v apns.sealed).
+        if (!BundledApns.IsAvailable)
+        {
+            settings.Set(SettingKeys.ApnsKeyId, (Input.ApnsKeyId ?? "").Trim());
+            settings.Set(SettingKeys.ApnsTeamId, (Input.ApnsTeamId ?? "").Trim());
+            settings.Set(SettingKeys.ApnsBundleId, string.IsNullOrWhiteSpace(Input.ApnsBundleId) ? BundledApns.DefaultBundleId : Input.ApnsBundleId.Trim());
+            settings.Set(SettingKeys.ApnsProduction, Input.ApnsProduction ? "1" : "0");
+            if (!MailPolicy.IsSecretMask(Input.ApnsKeyP8))
+                settings.Set(SettingKeys.ApnsKeyP8, (Input.ApnsKeyP8 ?? "").Trim());
+        }
         settings.Set(SettingKeys.UpdateEnabled, Input.UpdateEnabled ? "1" : "0");
         return true;
     }

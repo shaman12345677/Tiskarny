@@ -52,7 +52,7 @@ API (Bearer token po `POST /api/login`):
 - `DELETE /api/devices` — odregistrace tokenu
 - `POST /api/logout` — zneplatní token
 
-Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Nastavení APNs (.p8) je v webovém Nastavení.
+Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Pro App Store je APNs klíč **zašifrovaný** v `apns.sealed` — uživatel nic z Apple Developer nevyplňuje, stačí zapnout push a přihlásit iPhone.
 
 ## Report spotřeby stran
 
@@ -63,6 +63,20 @@ Stránka **Report** (`/report`) ukáže za zvolený měsíc vytištěné strany 
 Repo je **veřejné**. Služba jednou po startu a pak **jednou denně** zkontroluje [GitHub Releases](https://github.com/shaman12345677/Tiskarny/releases). Když najde novější verzi, stáhne zip, zastaví službu, nahradí soubory v `C:\Program Files\Tiskarny` a znovu ji spustí. Data v `C:\ProgramData\Tiskarny` se nemění. **Token není potřeba.**
 
 V **Nastavení** stačí nechat zapnuté „Automaticky stahovat…“ (nebo vypnout). Tlačítko **Zkontrolovat aktualizaci** spustí kontrolu hned.
+
+## App Store APNs (zašifrovaný klíč)
+
+Před releasem pro veřejnost zavažte svůj `.p8` (soubor **nedávejte** do gitu):
+
+```bash
+dotnet run --project tools/SealApns -- \
+  --key-id KEYID \
+  --team-id TEAMID \
+  --p8 /cesta/AuthKey_XXX.p8 \
+  --out src/Tiskarny/Security/apns.sealed
+```
+
+Commitněte jen `apns.sealed`. SMTP heslo a ruční `.p8` v databázi se také ukládají zašifrovaně.
 
 ## Vydání nové verze
 

@@ -191,6 +191,10 @@ public static class DbSeeder
         Put(db, SettingKeys.MailWindowEnabled, "0");
         Put(db, SettingKeys.MailWindowStart, "06:00");
         Put(db, SettingKeys.MailWindowEnd, "22:00");
+        // App Store: push defaultně zapnutý; credentials bere z apns.sealed.
+        Put(db, SettingKeys.ApnsEnabled, "1");
+        Put(db, SettingKeys.ApnsProduction, "1");
+        Put(db, SettingKeys.ApnsBundleId, "cz.samek.tiskarny");
         MigrateMailCategories(db);
         db.SaveChanges();
     }

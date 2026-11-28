@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Tiskarny.Api;
 using Tiskarny.Data;
 using Tiskarny.Models;
+using Tiskarny.Security;
 
 namespace Tiskarny.Services;
 
@@ -47,12 +48,9 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         if (important.Count == 0)
             return (true, "");
 
-        var keyId = settings.Get(SettingKeys.ApnsKeyId).Trim();
-        var teamId = settings.Get(SettingKeys.ApnsTeamId).Trim();
-        var bundleId = settings.Get(SettingKeys.ApnsBundleId, "cz.samek.tiskarny").Trim();
-        var p8 = settings.Get(SettingKeys.ApnsKeyP8).Trim();
-        if (string.IsNullOrWhiteSpace(keyId) || string.IsNullOrWhiteSpace(teamId) || string.IsNullOrWhiteSpace(p8))
-            return (false, "Vyplňte APNs Key ID, Team ID a obsah .p8 klíče.");
+        var creds = BundledApns.Resolve(settings.Get);
+        if (creds is null)
+            return (false, "Chybí App Store APNs balíček (apns.sealed) i ruční Key ID / Team ID / .p8.");
 
         List<string> tokens;
         using (var scope = scopes.CreateScope())
@@ -67,15 +65,14 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         string jwt;
         try
         {
-            jwt = CreateJwt(teamId, keyId, p8);
+            jwt = CreateJwt(creds.TeamId, creds.KeyId, creds.P8);
         }
         catch (Exception ex)
         {
             return (false, "Neplatný APNs .p8 klíč: " + ex.Message);
         }
 
-        var production = settings.Get(SettingKeys.ApnsProduction, "0") == "1";
-        var host = production ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
+        var host = creds.Production ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
         var composed = EmailText.Compose(important, settings.Get(SettingKeys.PublicUrl));
         var body = composed?.Subject.Replace("[Tiskárny] ", "", StringComparison.Ordinal) ?? "Nový problém u tiskáren";
 
@@ -135,7 +132,7 @@ public sealed class ApnsPusher(IServiceScopeFactory scopes, ILogger<ApnsPusher> 
         foreach (var token in tokens)
         {
             ct.ThrowIfCancellationRequested();
-            var result = await SendOneAsync(host, bundleId, jwt, token, json, ct);
+            var result = await SendOneAsync(host, creds.BundleId, jwt, token, json, ct);
             if (result == SendResult.Ok)
                 ok++;
             else
