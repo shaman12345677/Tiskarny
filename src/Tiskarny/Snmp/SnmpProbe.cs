@@ -33,6 +33,7 @@ public sealed class SnmpProbe
     private static readonly string[] Tables =
     [
         Oids.Supplies,
+        Oids.Inputs,
         Oids.Alerts,
         Oids.Console,
         Oids.LifeCount,

@@ -52,7 +52,7 @@ public static class MibParser
         var mono = IntAt(byOid, Oids.HpMonoPages);
         var color = IntAt(byOid, Oids.HpColorPages);
         var supplies = ReadSupplies(byOid);
-        var problems = ReadProblems(byOid, deviceIndex, display);
+        var problems = ReadProblems(byOid, deviceIndex, display, activity);
 
         return new PrinterReading(
             Online: true,
@@ -103,10 +103,16 @@ public static class MibParser
         return ("other", "other");
     }
 
+    private static readonly HashSet<string> EmptyTrayNoiseKeys = new(StringComparer.Ordinal)
+    {
+        "lowPaper", "noPaper", "inputTrayEmpty"
+    };
+
     private static List<DeviceProblem> ReadProblems(
         IReadOnlyDictionary<string, MibBinding> byOid,
         string deviceIndex,
-        string? display)
+        string? display,
+        string activity)
     {
         var problems = new List<DeviceProblem>();
         var errorOid = Oids.HrPrinterError + "." + deviceIndex;
@@ -133,7 +139,58 @@ public static class MibParser
         if (problems.Count == 0 && display is not null && CriticalDisplay(display) is string displayMessage)
             problems.Add(new DeviceProblem("display:" + Fold(displayMessage), "critical", displayMessage));
 
+        // Prázdný nepoužívaný zásobník často nechá bit noPaper/inputTrayEmpty, i když druhý má papír.
+        if (ShouldSuppressEmptyTrayNoise(byOid, activity, problems))
+            problems.RemoveAll(p => EmptyTrayNoiseKeys.Contains(p.Key));
+
         return problems;
+    }
+
+    /// <summary>
+    /// true = aspoň jeden zásobník má papír; false = všechny známé jsou prázdné; null = SNMP tray data chybí.
+    /// prtInputCurrentLevel: &gt;0 papír, 0 prázdný, -2 „nějaký papír“, -1/-3 neznámé.
+    /// </summary>
+    private static bool? AnyInputHasPaper(IReadOnlyDictionary<string, MibBinding> byOid)
+    {
+        var rows = Group(byOid, Oids.Inputs);
+        if (rows.Count == 0)
+            return null;
+
+        var sawLevel = false;
+        foreach (var columns in rows.Values)
+        {
+            if (!columns.TryGetValue(10, out var levelBinding))
+                continue;
+            var level = Int(levelBinding.Data);
+            if (level is null)
+                continue;
+            sawLevel = true;
+            if (level > 0 || level == -2)
+                return true;
+        }
+
+        return sawLevel ? false : null;
+    }
+
+    private static bool ShouldSuppressEmptyTrayNoise(
+        IReadOnlyDictionary<string, MibBinding> byOid,
+        string activity,
+        List<DeviceProblem> problems)
+    {
+        if (!problems.Any(p => EmptyTrayNoiseKeys.Contains(p.Key)))
+            return false;
+        // Skutečná závada (zaseknutí, dvířka…) — papírový bit necháme.
+        if (problems.Any(p => p.Key is "jammed" or "doorOpen" or "offline" or "serviceRequested"))
+            return false;
+
+        var paper = AnyInputHasPaper(byOid);
+        if (paper == true)
+            return true;
+        if (paper == false)
+            return false;
+
+        // Bez tray levels: ready/printing + prázdný tray = typický false positive u více zásobníků.
+        return activity is "ready" or "printing" or "warmup";
     }
 
     private static string? CriticalDisplay(string display)

@@ -71,8 +71,50 @@ public class MibParserTests
     [Fact]
     public void LowPaperIsTheHighBit()
     {
+        // Bez hrPrinterStatus (activity unknown) a bez tray levels — bit zůstane.
         var reading = MibParser.Parse([Raw("1.3.6.1.2.1.25.3.5.1.2.1", 0x80)]);
         Assert.Contains(reading.Problems, p => p.Key == "lowPaper");
+    }
+
+    [Fact]
+    public void IgnoresEmptyUnusedTrayWhenAnotherHasPaper()
+    {
+        // Bit 13 = inputTrayEmpty; tray 1 prázdný, tray 2 má papír.
+        var reading = MibParser.Parse(
+        [
+            Int("1.3.6.1.2.1.25.3.5.1.1.1", 3),
+            Raw("1.3.6.1.2.1.25.3.5.1.2.1", 0x00, 0x04),
+            Int("1.3.6.1.2.1.43.8.2.1.10.1.1", 0),
+            Int("1.3.6.1.2.1.43.8.2.1.10.1.2", 250)
+        ]);
+
+        Assert.DoesNotContain(reading.Problems, p => p.Key is "inputTrayEmpty" or "noPaper" or "lowPaper");
+    }
+
+    [Fact]
+    public void KeepsNoPaperWhenAllTraysAreEmpty()
+    {
+        var reading = MibParser.Parse(
+        [
+            Int("1.3.6.1.2.1.25.3.5.1.1.1", 3),
+            Raw("1.3.6.1.2.1.25.3.5.1.2.1", 0x40),
+            Int("1.3.6.1.2.1.43.8.2.1.10.1.1", 0),
+            Int("1.3.6.1.2.1.43.8.2.1.10.1.2", 0)
+        ]);
+
+        Assert.Contains(reading.Problems, p => p.Key == "noPaper");
+    }
+
+    [Fact]
+    public void IgnoresEmptyTrayNoiseWhenReadyAndNoTrayLevels()
+    {
+        var reading = MibParser.Parse(
+        [
+            Int("1.3.6.1.2.1.25.3.5.1.1.1", 3),
+            Raw("1.3.6.1.2.1.25.3.5.1.2.1", 0x00, 0x04)
+        ]);
+
+        Assert.DoesNotContain(reading.Problems, p => p.Key == "inputTrayEmpty");
     }
 
     [Fact]

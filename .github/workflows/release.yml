@@ -20,17 +20,36 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe nebyl nainstalován." }
+          Write-Host "ISCC: $iscc"
+
       - name: Build package
         shell: pwsh
         run: |
           powershell -ExecutionPolicy Bypass -File .\scripts\sestavit.ps1
 
-      - name: Upload release asset
+      - name: Upload release assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $zip = Get-ChildItem .\dist\Tiskarny-*-win-x64.zip | Select-Object -First 1
+          $setup = Get-ChildItem .\dist\Tiskarny-*-win-x64-setup.exe | Select-Object -First 1
           if (-not $zip) { throw "Zip balíček nebyl vytvořen." }
+          if (-not $setup) { throw "Setup.exe nebyl vytvořen." }
           $tag = $env:GITHUB_REF_NAME
-          gh release create $tag $zip.FullName --title $tag --notes "Samoobsažený balíček pro Windows Server (x64). Rozbalte a spusťte instalace.ps1 jako správce. Aktualizace na běžícím serveru proběhne automaticky."
+          $notes = @(
+            'Samoobsažený balíček pro Windows Server (x64).',
+            '',
+            '**Doporučeno:** stáhněte `*-setup.exe` a spusťte jako správce (průvodce nainstaluje službu).',
+            '',
+            'Alternativa: rozbalte zip a spusťte `instalace.ps1` jako správce.',
+            '',
+            'Aktualizace na běžícím serveru proběhne automaticky z GitHub Releases.'
+          ) -join "`n"
+          gh release create $tag $zip.FullName $setup.FullName --title $tag --notes $notes

@@ -22,6 +22,8 @@ public static class Oids
     public const string LifeCount = "1.3.6.1.2.1.43.10.2.1.4";
     public const string Console = "1.3.6.1.2.1.43.16.5.1.2";
     public const string Alerts = "1.3.6.1.2.1.43.18.1.1";
+    /// <summary>Printer-MIB prtInputTable — zásobníky papíru (level/status).</summary>
+    public const string Inputs = "1.3.6.1.2.1.43.8.2.1";
     public const string HrPrinterTable = "1.3.6.1.2.1.25.3.5";
     /// <summary>HP LaserJet: celkem / čb / barevně.</summary>
     public const string HpTotalPages = "1.3.6.1.4.1.11.2.3.9.4.2.1.4.1.2.5.0";

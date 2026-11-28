@@ -6,31 +6,32 @@ Tiskárny se čtou přes SNMP, verze 1 a 2c, standardní Printer-MIB. Funguje to
 
 ## Sestavení
 
-Na počítači s [.NET SDK 10](https://dotnet.microsoft.com/download):
+Na počítači s [.NET SDK 10](https://dotnet.microsoft.com/download). Pro EXE instalátor i [Inno Setup 6](https://jrsoftware.org/isinfo.php):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\sestavit.ps1
 ```
 
-Vznikne složka `publish` a zip `dist\Tiskarny-x.y.z-win-x64.zip`. Na serveru nemusí být nainstalovaný .NET.
+Vznikne složka `publish`, zip `dist\Tiskarny-x.y.z-win-x64.zip` a (pokud je ISCC) `dist\Tiskarny-x.y.z-win-x64-setup.exe`. Na serveru nemusí být nainstalovaný .NET.
 
 ## Instalace na server
 
-1. Stáhněte zip z GitHub Releases (nebo použijte `dist` po sestavení).
-2. Rozbalte ho na server.
-3. V PowerShellu spuštěném jako správce:
+**Doporučeno — setup.exe**
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\instalace.ps1
-```
+1. Stáhněte `Tiskarny-*-win-x64-setup.exe` z [GitHub Releases](https://github.com/shaman12345677/Tiskarny/releases).
+2. Spusťte jako správce, v průvodci potvrďte složku a port (výchozí **5080**).
+3. Otevřete `http://jmeno-serveru:5080`, nastavte heslo a přidejte tiskárny.
 
-Skript bere soubory ze stejné složky. Jiný port: `-Port 5088`.
+Tichá instalace: `Tiskarny-…-setup.exe /SILENT /PORT=5088`
 
-Služba se jmenuje **Sledování tiskáren**, poslouchá na portu **5080** a po pádu se sama spustí znovu.
+**Alternativa — zip**
 
-3. V prohlížeči otevřete `http://jmeno-serveru:5080`, nastavte heslo a přidejte tiskárny. Síť `/24` umí projít stránka Hledat. Větší než `/22` (1024 adres) ne.
+1. Stáhněte zip, rozbalte na server.
+2. V PowerShellu jako správce: `powershell -ExecutionPolicy Bypass -File .\instalace.ps1` (jiný port: `-Port 5088`).
 
-Odinstalace:
+Služba se jmenuje **Sledování tiskáren**, po pádu se sama spustí znovu. Síť `/24` umí projít stránka Hledat. Větší než `/22` (1024 adres) ne.
+
+Odinstalace: z nabídky Start / „Přidat nebo odebrat programy“, nebo:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\odinstalace.ps1
@@ -90,7 +91,7 @@ git push origin main
 git push origin v1.1.1
 ```
 
-GitHub Actions sestaví zip a založí Release. Servery s tokenem si verzi stáhnou samy.
+GitHub Actions sestaví zip + `*-setup.exe` a založí Release. Servery s automatickými aktualizacemi si verzi stáhnou samy.
 
 ## Co musí umět tiskárna
 
