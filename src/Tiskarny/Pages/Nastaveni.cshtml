@@ -31,37 +31,7 @@
             </label>
         </div>
         <h3>E-mail</h3>
-        <p class="hint">Nechte server prázdný, pokud chcete hlídat stav jen na této stránce. Heslo k SMTP se ukládá do databáze na tomto počítači.</p>
-        <div class="row-2">
-            <label>
-                SMTP server
-                <input asp-for="Input.SmtpHost" placeholder="smtp.firma.cz" autocomplete="off">
-            </label>
-            <label>
-                Port
-                <input asp-for="Input.SmtpPort" type="number" min="1" max="65535">
-            </label>
-        </div>
-        <label>
-            Zabezpečení
-            <select asp-for="Input.SmtpSecurity">
-                <option value="auto">Automaticky</option>
-                <option value="starttls">STARTTLS</option>
-                <option value="ssl">SSL</option>
-                <option value="none">Žádné</option>
-            </select>
-        </label>
-        <div class="row-2">
-            <label>
-                Uživatel
-                <input asp-for="Input.SmtpUser" autocomplete="off">
-            </label>
-            <label>
-                Heslo
-                <span>@(Model.HasSmtpPassword ? "Hvězdičky znamenají uložené heslo. Změna jen po přepsání." : "Zatím neuloženo.")</span>
-                <input asp-for="Input.SmtpPassword" type="text" class="secret" autocomplete="off" spellcheck="false" autocapitalize="off">
-            </label>
-        </div>
+        <p class="hint">Události se zapisují vždy. E-mail odejde, když je vyplněný SMTP (v Nastavení) a příjemci.</p>
         <div class="row-2">
             <label>
                 Odesílatel
@@ -73,48 +43,99 @@
                 <input asp-for="Input.SmtpTo" placeholder="it@firma.cz">
             </label>
         </div>
-        <h3>Co posílat e-mailem</h3>
-        <p class="hint">Události se vždy zapisují do aplikace. E-mail odejde jen u zaškrtnutých typů.</p>
-        <label class="check">
-            <input asp-for="Input.MailToner" type="checkbox">
-            Kritický toner a spotřební materiál (došel toner, kazeta, odpad…)
-        </label>
-        <label class="check">
-            <input asp-for="Input.MailPaper" type="checkbox">
-            Kritický papír (došel papír, prázdný nebo plný zásobník)
-        </label>
-        <label class="check">
-            <input asp-for="Input.MailJam" type="checkbox">
-            Zaseknutý papír
-        </label>
-        <label class="check">
-            <input asp-for="Input.MailService" type="checkbox">
-            Servis a zařízení (dvířka, servis, údržba, hlášení tiskárny)
-        </label>
-        <label class="check">
-            <input asp-for="Input.MailWarning" type="checkbox">
-            Varování (málo toneru, málo papíru, opotřebení…)
-        </label>
-        <label class="check">
-            <input asp-for="Input.MailOffline" type="checkbox">
-            Nedostupná tiskárna (neodpovídá na SNMP)
-        </label>
-        <h3>Kdy smí odejít e-mail a push</h3>
-        <label class="check">
-            <input asp-for="Input.MailWindowEnabled" type="checkbox">
-            Omezit odesílání na denní dobu (mimo interval se e-mail ani push nepošle)
-        </label>
-        <div class="row-2">
-            <label>
-                Od
-                <input asp-for="Input.MailWindowStart" type="time">
-            </label>
-            <label>
-                Do
-                <input asp-for="Input.MailWindowEnd" type="time">
-            </label>
+        <div class="apns-row">
+            <p class="hint" style="margin:0">
+                @(string.IsNullOrWhiteSpace(Model.Input.SmtpHost)
+                    ? "SMTP zatím není nastavené."
+                    : "SMTP: " + Model.Input.SmtpHost)
+            </p>
+            <button type="button" class="secondary" id="smtp-open">Nastavení</button>
         </div>
-        <p class="hint">Čas je podle pásma Evropa/Praha. Například 06:00–22:00 = v noci maily ani push nechodí. Zkušební push tohle omezení nebere.</p>
+        <dialog id="smtp-dialog" class="modal">
+            <div class="modal-head">
+                <h3>E-mail / SMTP</h3>
+                <button type="button" class="secondary" id="smtp-close" aria-label="Zavřít">Zavřít</button>
+            </div>
+            <p class="hint">Server nechte prázdný, pokud chcete hlídat stav jen na této stránce. Heslo k SMTP se ukládá do databáze na tomto počítači.</p>
+            <div class="fields">
+                <div class="row-2">
+                    <label>
+                        SMTP server
+                        <input asp-for="Input.SmtpHost" placeholder="smtp.firma.cz" autocomplete="off">
+                    </label>
+                    <label>
+                        Port
+                        <input asp-for="Input.SmtpPort" type="number" min="1" max="65535">
+                    </label>
+                </div>
+                <label>
+                    Zabezpečení
+                    <select asp-for="Input.SmtpSecurity">
+                        <option value="auto">Automaticky</option>
+                        <option value="starttls">STARTTLS</option>
+                        <option value="ssl">SSL</option>
+                        <option value="none">Žádné</option>
+                    </select>
+                </label>
+                <div class="row-2">
+                    <label>
+                        Uživatel
+                        <input asp-for="Input.SmtpUser" autocomplete="off">
+                    </label>
+                    <label>
+                        Heslo
+                        <span>@(Model.HasSmtpPassword ? "Hvězdičky = heslo je uložené. Pro změnu přepište." : "Zatím neuloženo.")</span>
+                        <input asp-for="Input.SmtpPassword" type="text" class="secret" autocomplete="off" spellcheck="false" autocapitalize="off">
+                    </label>
+                </div>
+                <h3>Co posílat</h3>
+                <p class="hint">E-mail (a push) odejde jen u zaškrtnutých typů.</p>
+                <label class="check">
+                    <input asp-for="Input.MailToner" type="checkbox">
+                    Kritický toner a spotřební materiál
+                </label>
+                <label class="check">
+                    <input asp-for="Input.MailPaper" type="checkbox">
+                    Kritický papír
+                </label>
+                <label class="check">
+                    <input asp-for="Input.MailJam" type="checkbox">
+                    Zaseknutý papír
+                </label>
+                <label class="check">
+                    <input asp-for="Input.MailService" type="checkbox">
+                    Servis a zařízení
+                </label>
+                <label class="check">
+                    <input asp-for="Input.MailWarning" type="checkbox">
+                    Varování (málo toneru, papíru…)
+                </label>
+                <label class="check">
+                    <input asp-for="Input.MailOffline" type="checkbox">
+                    Nedostupná tiskárna
+                </label>
+                <h3>Kdy smí odejít e-mail a push</h3>
+                <label class="check">
+                    <input asp-for="Input.MailWindowEnabled" type="checkbox">
+                    Omezit na denní dobu (Evropa/Praha)
+                </label>
+                <div class="row-2">
+                    <label>
+                        Od
+                        <input asp-for="Input.MailWindowStart" type="time">
+                    </label>
+                    <label>
+                        Do
+                        <input asp-for="Input.MailWindowEnd" type="time">
+                    </label>
+                </div>
+                <p class="hint">Například 06:00–22:00. Zkušební e-mail / push toto omezení nebere.</p>
+            </div>
+            <div class="actions modal-actions">
+                <button type="button" class="secondary" id="smtp-done">Hotovo</button>
+                <button class="secondary" type="submit" asp-page-handler="ZkusitEmail" data-label="Odesílám…">Poslat zkušební e-mail</button>
+            </div>
+        </dialog>
         <h3>iPhone widget (APNs)</h3>
         <p class="hint">Stejné události jako e-mail se pošlou na iPhone a obnoví widget — bez WireGuard. Údaje z Apple Developer zadáte v Nastavení.</p>
         <div class="apns-row">
@@ -178,7 +199,6 @@
         <div class="actions">
             <button type="submit">Uložit nastavení</button>
             <button class="secondary" type="submit" asp-page-handler="ZkontrolovatAktualizaci" data-label="Kontroluji…">Zkontrolovat aktualizaci</button>
-            <button class="secondary" type="submit" asp-page-handler="ZkusitEmail" data-label="Odesílám…">Poslat zkušební e-mail</button>
         </div>
         @if (TempData["UpdateCheck"] is string updateCheck)
         {
@@ -189,24 +209,37 @@
 </section>
 
 <section class="panel">
-    <h2>Heslo správce</h2>
-    <form method="post" asp-page-handler="Heslo" class="fields">
-        <label>
-            Současné heslo
-            <input asp-for="Password.Current" type="password" autocomplete="current-password">
-        </label>
-        <div class="row-2">
-            <label>
-                Nové heslo
-                <input asp-for="Password.Next" type="password" autocomplete="new-password">
-            </label>
-            <label>
-                Nové heslo znovu
-                <input asp-for="Password.Confirm" type="password" autocomplete="new-password">
-            </label>
+    <div class="apns-row">
+        <h2 style="margin:0">Heslo správce</h2>
+        <button type="button" class="secondary" id="heslo-open">Změnit heslo</button>
+    </div>
+    <dialog id="heslo-dialog" class="modal">
+        <div class="modal-head">
+            <h3>Změna hesla</h3>
+            <button type="button" class="secondary" id="heslo-close" aria-label="Zavřít">Zavřít</button>
         </div>
-        <button type="submit">Změnit heslo</button>
-    </form>
+        <form method="post" asp-page-handler="Heslo" class="fields">
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <label>
+                Současné heslo
+                <input asp-for="Password.Current" type="password" autocomplete="current-password">
+            </label>
+            <div class="row-2">
+                <label>
+                    Nové heslo
+                    <input asp-for="Password.Next" type="password" autocomplete="new-password">
+                </label>
+                <label>
+                    Nové heslo znovu
+                    <input asp-for="Password.Confirm" type="password" autocomplete="new-password">
+                </label>
+            </div>
+            <div class="actions modal-actions">
+                <button type="button" class="secondary" id="heslo-done">Zrušit</button>
+                <button type="submit">Uložit heslo</button>
+            </div>
+        </form>
+    </dialog>
 </section>
 
 <section class="panel">
@@ -226,21 +259,32 @@
             }
         });
     });
-    (function () {
-        var dialog = document.getElementById("apns-dialog");
-        var openBtn = document.getElementById("apns-open");
+    function wireDialog(prefix) {
+        var dialog = document.getElementById(prefix + "-dialog");
+        var openBtn = document.getElementById(prefix + "-open");
         if (!dialog || !openBtn || typeof dialog.showModal !== "function")
             return;
-        function closeApns() { dialog.close(); }
+        function close() { dialog.close(); }
         openBtn.addEventListener("click", function () { dialog.showModal(); });
-        ["apns-close", "apns-done"].forEach(function (id) {
+        [prefix + "-close", prefix + "-done"].forEach(function (id) {
             var el = document.getElementById(id);
-            if (el) el.addEventListener("click", closeApns);
+            if (el) el.addEventListener("click", close);
         });
         dialog.addEventListener("click", function (e) {
-            if (e.target === dialog) closeApns();
+            if (e.target === dialog) close();
         });
-    })();
+    }
+    wireDialog("smtp");
+    wireDialog("apns");
+    wireDialog("heslo");
+    @if (Model.OpenHesloDialog)
+    {
+        <text>
+        var hesloDialog = document.getElementById("heslo-dialog");
+        if (hesloDialog && typeof hesloDialog.showModal === "function")
+            hesloDialog.showModal();
+        </text>
+    }
     if (location.hash === "#aktualizace") {
         var target = document.getElementById("aktualizace-vysledek") || document.getElementById("aktualizace");
         if (target) {

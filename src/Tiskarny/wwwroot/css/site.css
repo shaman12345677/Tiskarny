@@ -178,6 +178,7 @@ button:disabled { opacity: .65; cursor: progress; }
   background: var(--card);
   box-shadow: var(--shadow);
   color: inherit;
+  overflow: auto;
 }
 .modal::backdrop {
   background: rgba(28, 36, 33, .42);

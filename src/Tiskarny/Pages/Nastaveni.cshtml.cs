@@ -14,6 +14,7 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
     public bool HasSmtpPassword { get; private set; }
     public bool HasApnsKey { get; private set; }
     public int PushDeviceCount { get; private set; }
+    public bool OpenHesloDialog { get; private set; }
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -101,18 +102,21 @@ public sealed class NastaveniModel(AppDb db, SettingsStore settings, Mailer mail
         if (!Passwords.Verify(Password.Current ?? "", stored))
         {
             ModelState.AddModelError(string.Empty, "Současné heslo nesedí.");
+            OpenHesloDialog = true;
             return Page();
         }
 
         if ((Password.Next ?? "").Length < 8)
         {
             ModelState.AddModelError(string.Empty, "Nové heslo musí mít aspoň 8 znaků.");
+            OpenHesloDialog = true;
             return Page();
         }
 
         if (Password.Next != Password.Confirm || Password.Next is null)
         {
             ModelState.AddModelError(string.Empty, "Nová hesla se neshodují.");
+            OpenHesloDialog = true;
             return Page();
         }
 
