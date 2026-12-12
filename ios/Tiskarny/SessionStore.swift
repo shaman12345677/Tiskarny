@@ -33,7 +33,7 @@ final class SessionStore: ObservableObject {
     init() {
         let defaults = AppGroup.defaults
         let storedURL = defaults.string(forKey: AppGroup.baseURLKey) ?? ""
-        let storedToken = defaults.string(forKey: AppGroup.tokenKey)
+        let storedToken = ApiTokenStore.load()
         baseURLText = storedURL
         token = storedToken
         isLoggedIn = !(storedToken ?? "").isEmpty && !storedURL.isEmpty
@@ -91,8 +91,8 @@ final class SessionStore: ObservableObject {
         lastUpdated = nil
         loginError = nil
         refreshError = nil
+        ApiTokenStore.delete()
         let defaults = AppGroup.defaults
-        defaults.removeObject(forKey: AppGroup.tokenKey)
         defaults.removeObject(forKey: AppGroup.summaryKey)
         defaults.removeObject(forKey: AppGroup.printersKey)
         defaults.removeObject(forKey: AppGroup.problemsKey)
@@ -103,11 +103,10 @@ final class SessionStore: ObservableObject {
 
     /// Pro registraci push tokenu z AppDelegate (stejné credentials).
     static func pushClient() throws -> APIClient {
-        let defaults = AppGroup.defaults
-        guard let token = defaults.string(forKey: AppGroup.tokenKey), !token.isEmpty else {
+        guard let token = ApiTokenStore.load(), !token.isEmpty else {
             throw APIClientError.notConfigured
         }
-        let baseText = defaults.string(forKey: AppGroup.baseURLKey) ?? ""
+        let baseText = AppGroup.defaults.string(forKey: AppGroup.baseURLKey) ?? ""
         let base = try APIClient.normalizedBaseURL(from: baseText)
         return APIClient(baseURL: base, token: token)
     }
@@ -152,7 +151,7 @@ final class SessionStore: ObservableObject {
             if let apiError = error as? APIClientError, case .http(401, _) = apiError {
                 token = nil
                 isLoggedIn = false
-                AppGroup.defaults.removeObject(forKey: AppGroup.tokenKey)
+                ApiTokenStore.delete()
             }
         }
     }
@@ -181,9 +180,8 @@ final class SessionStore: ObservableObject {
     }
 
     private func persistCredentials() {
-        let defaults = AppGroup.defaults
-        defaults.set(baseURLText, forKey: AppGroup.baseURLKey)
-        defaults.set(token, forKey: AppGroup.tokenKey)
+        AppGroup.defaults.set(baseURLText, forKey: AppGroup.baseURLKey)
+        ApiTokenStore.save(token)
     }
 
     private func cacheForWidget() {

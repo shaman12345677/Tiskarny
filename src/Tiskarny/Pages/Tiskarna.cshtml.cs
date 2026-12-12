@@ -61,7 +61,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
         printer.Name = name.Length > 0 ? name : Input.Host;
         printer.Location = string.IsNullOrWhiteSpace(Input.Location) ? null : Input.Location.Trim();
         printer.Host = Input.Host;
-        printer.Community = Input.Community;
+        printer.Community = SettingsStore.ProtectCommunity(Input.Community);
         printer.Port = Input.Port;
         printer.SnmpVersion = Input.SnmpVersion;
         printer.Enabled = Input.Enabled;
@@ -96,7 +96,7 @@ public sealed class TiskarnaModel(AppDb db, MonitoringService monitoring) : Page
             Name = printer.HasCustomName ? printer.Name : "",
             Location = printer.Location,
             Host = printer.Host,
-            Community = printer.Community,
+            Community = SettingsStore.RevealCommunity(printer.Community),
             Port = printer.Port,
             SnmpVersion = printer.SnmpVersion,
             Enabled = printer.Enabled

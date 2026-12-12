@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Tiskarny.Api;
 using Tiskarny.Data;
 using Tiskarny.Logging;
+using Tiskarny.Models;
 using Tiskarny.Services;
 using Tiskarny.Snmp;
 
@@ -48,6 +49,7 @@ builder.Services.AddDbContext<AppDb>(options =>
 builder.Services.AddScoped<SettingsStore>();
 builder.Services.AddScoped<ApiTokenService>();
 builder.Services.AddSingleton<SetupState>();
+builder.Services.AddSingleton<LoginRateLimiter>();
 builder.Services.AddSingleton<SnmpProbe>();
 builder.Services.AddSingleton<NetworkScanner>();
 builder.Services.AddSingleton<MonitoringService>();
@@ -127,6 +129,13 @@ app.Use(async (ctx, next) =>
     {
         if (ctx.Response.ContentType?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true)
             ctx.Response.Headers.CacheControl = "no-store";
+        // Základní bezpečnostní hlavičky (CSP mírná — Razor + inline styly v e-mailech nejdou sem).
+        ctx.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+        ctx.Response.Headers.TryAdd("Referrer-Policy", "no-referrer");
+        ctx.Response.Headers.TryAdd("X-Frame-Options", "DENY");
+        ctx.Response.Headers.TryAdd(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         return Task.CompletedTask;
     });
     await next();
@@ -183,9 +192,35 @@ static void EncryptLegacySecrets(AppDb db)
     foreach (var key in keys)
     {
         var row = db.Settings.Find(key);
-        if (row is null || string.IsNullOrEmpty(row.Value) || Tiskarny.Security.SecretBox.IsSealed(row.Value))
+        if (row is null || string.IsNullOrEmpty(row.Value))
+            continue;
+        if (Tiskarny.Security.SecretBox.IsLegacySealed(row.Value))
+        {
+            row.Value = Tiskarny.Security.SecretBox.MigrateToCurrent(row.Value);
+            changed = true;
+            continue;
+        }
+
+        if (Tiskarny.Security.SecretBox.IsSealed(row.Value))
             continue;
         row.Value = Tiskarny.Security.SecretBox.Seal(row.Value);
+        changed = true;
+    }
+
+    foreach (var printer in db.Printers)
+    {
+        if (string.IsNullOrEmpty(printer.Community))
+            continue;
+        if (Tiskarny.Security.SecretBox.IsLegacySealed(printer.Community))
+        {
+            printer.Community = Tiskarny.Security.SecretBox.MigrateToCurrent(printer.Community);
+            changed = true;
+            continue;
+        }
+
+        if (Tiskarny.Security.SecretBox.IsSealed(printer.Community))
+            continue;
+        printer.Community = SettingsStore.ProtectCommunity(printer.Community);
         changed = true;
     }
 

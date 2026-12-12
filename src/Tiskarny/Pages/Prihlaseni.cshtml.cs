@@ -10,7 +10,7 @@ using Tiskarny.Services;
 namespace Tiskarny.Pages;
 
 [AllowAnonymous]
-public sealed class PrihlaseniModel(SettingsStore settings) : PageModel
+public sealed class PrihlaseniModel(SettingsStore settings, LoginRateLimiter rateLimiter) : PageModel
 {
     [BindProperty]
     public string Password { get; set; } = "";
@@ -24,12 +24,20 @@ public sealed class PrihlaseniModel(SettingsStore settings) : PageModel
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl)
     {
+        if (rateLimiter.IsBlocked(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, "Příliš mnoho pokusů. Zkuste to za 15 minut.");
+            return Page();
+        }
+
         if (!Passwords.Verify(Password, settings.Get(SettingKeys.Password)))
         {
+            rateLimiter.RegisterFailure(HttpContext);
             ModelState.AddModelError(string.Empty, "Nesprávné heslo.");
             return Page();
         }
 
+        rateLimiter.RegisterSuccess(HttpContext);
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "spravce")],
             CookieAuthenticationDefaults.AuthenticationScheme);

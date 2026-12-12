@@ -75,7 +75,7 @@ struct Provider: TimelineProvider {
         let defaults = AppGroup.defaults
         let vpnFresh = AppGroup.isVpnConnectedFresh
         guard let baseText = defaults.string(forKey: AppGroup.baseURLKey),
-              let token = defaults.string(forKey: AppGroup.tokenKey),
+              let token = ApiTokenStore.load(),
               !token.isEmpty else {
             return StatusEntry(
                 date: .now,

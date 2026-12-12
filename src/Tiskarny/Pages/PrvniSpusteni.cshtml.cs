@@ -22,6 +22,13 @@ public sealed class PrvniSpusteniModel(AppDb db, SettingsStore settings, SetupSt
     {
         if (await setup.IsConfiguredAsync(db, ct))
             return RedirectToPage("/Index");
+        if (!LocalRequest.IsLoopback(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty,
+                "První nastavení hesla je povoleno jen z tohoto serveru (localhost). Otevřete http://127.0.0.1:port na serveru.");
+            return Page();
+        }
+
         return Page();
     }
 
@@ -29,6 +36,13 @@ public sealed class PrvniSpusteniModel(AppDb db, SettingsStore settings, SetupSt
     {
         if (await setup.IsConfiguredAsync(db, ct))
             return RedirectToPage("/Index");
+        if (!LocalRequest.IsLoopback(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty,
+                "První nastavení hesla je povoleno jen z tohoto serveru (localhost).");
+            return Page();
+        }
+
         if (Password.Length < 8)
         {
             ModelState.AddModelError(string.Empty, "Heslo musí mít aspoň 8 znaků.");

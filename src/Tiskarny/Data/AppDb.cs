@@ -22,7 +22,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
             entity.Property(p => p.Name).HasMaxLength(200);
             entity.Property(p => p.Host).HasMaxLength(255);
             entity.Property(p => p.Location).HasMaxLength(200);
-            entity.Property(p => p.Community).HasMaxLength(64);
+            entity.Property(p => p.Community).HasMaxLength(2048);
             entity.Property(p => p.Status).HasMaxLength(32);
             entity.Property(p => p.Message).HasMaxLength(1000);
             entity.Property(p => p.Model).HasMaxLength(300);
@@ -192,8 +192,8 @@ public static class DbSeeder
         Put(db, SettingKeys.MailWindowEnabled, "0");
         Put(db, SettingKeys.MailWindowStart, "06:00");
         Put(db, SettingKeys.MailWindowEnd, "22:00");
-        // App Store: push defaultně zapnutý; credentials bere z apns.sealed.
-        Put(db, SettingKeys.ApnsEnabled, "1");
+        // Push defaultně vypnutý, dokud admin nenastaví APNs (vestavěný klíč z gitu byl odstraněn).
+        Put(db, SettingKeys.ApnsEnabled, "0");
         Put(db, SettingKeys.ApnsProduction, "1");
         Put(db, SettingKeys.ApnsBundleId, "cz.samek.tiskarny");
         MigrateMailCategories(db);

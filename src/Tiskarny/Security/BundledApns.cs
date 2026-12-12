@@ -12,14 +12,14 @@ public sealed record ApnsCredentials(
     bool FromBundle);
 
 /// <summary>
-/// App Store APNs údaje zabalené jako AES schránka (soubor apns.sealed).
-/// Plaintext .p8 se do gitu ani do SQLite neukládá.
+/// APNs údaje. Vestavěný apns.sealed z gitu byl odstraněn (klíč s1 byl veřejný).
+/// Volitelně lze načíst lokální soubor vedle EXE nebo z ProgramData (schránka s2 / plaintext PEM jen lokálně).
 /// </summary>
 public static class BundledApns
 {
     public const string DefaultBundleId = "cz.samek.tiskarny";
 
-    private static readonly Lazy<ApnsCredentials?> Cached = new(Load);
+    private static readonly Lazy<ApnsCredentials?> Cached = new(LoadLocalFile);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -32,13 +32,13 @@ public static class BundledApns
     public static ApnsCredentials? TryGet() => Cached.Value;
 
     /// <summary>
-    /// App Store balíček má přednost. Ruční Key/Team/.p8 jen když apns.sealed chybí (vývoj).
+    /// Lokální soubor (pokud existuje) má přednost, jinak ruční Key/Team/.p8 z nastavení.
     /// </summary>
     public static ApnsCredentials? Resolve(Func<string, string, string> getSetting)
     {
-        var bundled = TryGet();
-        if (bundled is not null)
-            return bundled;
+        var local = TryGet();
+        if (local is not null)
+            return local;
 
         var keyId = getSetting(Data.SettingKeys.ApnsKeyId, "").Trim();
         var teamId = getSetting(Data.SettingKeys.ApnsTeamId, "").Trim();
@@ -68,50 +68,75 @@ public static class BundledApns
         return SecretBox.Seal(json);
     }
 
-    private static ApnsCredentials? Load()
+    private static ApnsCredentials? LoadLocalFile()
     {
         try
         {
-            var sealedText = ReadSealedResource();
-            if (string.IsNullOrWhiteSpace(sealedText))
-                return null;
-            if (!SecretBox.TryUnseal(sealedText.Trim(), out var json))
-                return null;
-            var dto = JsonSerializer.Deserialize<PayloadDto>(json, JsonOptions);
-            if (dto is null
-                || string.IsNullOrWhiteSpace(dto.KeyId)
-                || string.IsNullOrWhiteSpace(dto.TeamId)
-                || string.IsNullOrWhiteSpace(dto.P8))
-                return null;
+            foreach (var path in CandidatePaths())
+            {
+                if (!File.Exists(path))
+                    continue;
+                var text = File.ReadAllText(path).Trim();
+                if (string.IsNullOrWhiteSpace(text))
+                    continue;
 
-            return new ApnsCredentials(
-                dto.KeyId.Trim(),
-                dto.TeamId.Trim(),
-                string.IsNullOrWhiteSpace(dto.BundleId) ? DefaultBundleId : dto.BundleId.Trim(),
-                NormalizePem(dto.P8),
-                dto.Production,
-                FromBundle: true);
+                string json;
+                if (SecretBox.IsSealed(text))
+                {
+                    if (!SecretBox.TryUnseal(text, out json))
+                        continue;
+                }
+                else if (text.Contains("BEGIN PRIVATE KEY", StringComparison.Ordinal)
+                         || text.StartsWith("{", StringComparison.Ordinal))
+                {
+                    // Lokální plaintext jen mimo git — vývoj / ruční nasazení.
+                    json = text.StartsWith("{", StringComparison.Ordinal)
+                        ? text
+                        : JsonSerializer.Serialize(new PayloadDto
+                        {
+                            KeyId = "",
+                            TeamId = "",
+                            BundleId = DefaultBundleId,
+                            P8 = text,
+                            Production = true
+                        }, JsonOptions);
+                }
+                else
+                    continue;
+
+                var dto = JsonSerializer.Deserialize<PayloadDto>(json, JsonOptions);
+                if (dto is null
+                    || string.IsNullOrWhiteSpace(dto.KeyId)
+                    || string.IsNullOrWhiteSpace(dto.TeamId)
+                    || string.IsNullOrWhiteSpace(dto.P8))
+                    continue;
+
+                return new ApnsCredentials(
+                    dto.KeyId.Trim(),
+                    dto.TeamId.Trim(),
+                    string.IsNullOrWhiteSpace(dto.BundleId) ? DefaultBundleId : dto.BundleId.Trim(),
+                    NormalizePem(dto.P8),
+                    dto.Production,
+                    FromBundle: true);
+            }
         }
         catch
         {
             return null;
         }
+
+        return null;
     }
 
-    private static string? ReadSealedResource()
+    private static IEnumerable<string> CandidatePaths()
     {
-        var asm = typeof(BundledApns).Assembly;
-        const string name = "Tiskarny.Security.apns.sealed";
-        using var stream = asm.GetManifestResourceStream(name);
-        if (stream is null)
-        {
-            // Fallback: soubor vedle EXE (release bez recompile).
-            var beside = Path.Combine(AppContext.BaseDirectory, "apns.sealed");
-            return File.Exists(beside) ? File.ReadAllText(beside) : null;
-        }
-
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        yield return Path.Combine(AppContext.BaseDirectory, "apns.sealed");
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        if (!string.IsNullOrWhiteSpace(programData))
+            yield return Path.Combine(programData, "Tiskarny", "apns.sealed");
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(local))
+            yield return Path.Combine(local, "Tiskarny", "apns.sealed");
     }
 
     private static string NormalizePem(string p8)

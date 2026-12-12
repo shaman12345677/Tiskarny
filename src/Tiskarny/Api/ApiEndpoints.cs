@@ -25,17 +25,26 @@ public static class ApiEndpoints
     }
 
     private static async Task<IResult> LoginAsync(
+        HttpContext http,
         [FromBody] LoginRequest? body,
         SettingsStore settings,
         ApiTokenService tokens,
+        LoginRateLimiter rateLimiter,
         CancellationToken ct)
     {
+        if (rateLimiter.IsBlocked(http))
+            return Results.Json(new { error = "Příliš mnoho pokusů. Zkuste to za 15 minut." }, statusCode: StatusCodes.Status429TooManyRequests);
+
         if (body is null || string.IsNullOrEmpty(body.Password))
             return Results.Json(new { error = "Zadejte heslo." }, statusCode: StatusCodes.Status400BadRequest);
 
         if (!Passwords.Verify(body.Password, settings.Get(SettingKeys.Password)))
+        {
+            rateLimiter.RegisterFailure(http);
             return Results.Json(new { error = "Heslo nesedí." }, statusCode: StatusCodes.Status401Unauthorized);
+        }
 
+        rateLimiter.RegisterSuccess(http);
         var (plain, row) = await tokens.CreateAsync("iOS", ct);
         return Results.Json(new LoginResponse(plain, row.ExpiresUtc, UpdateChecker.CurrentVersionText()));
     }

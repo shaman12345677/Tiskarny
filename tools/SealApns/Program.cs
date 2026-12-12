@@ -6,7 +6,10 @@ const string DefaultBundleId = "cz.samek.tiskarny";
 if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
 {
     Console.WriteLine("""
-        SealApns — zašifruje APNs údaje do apns.sealed (AES-256-GCM).
+        SealApns — zašifruje APNs údaje do lokálního apns.sealed (AES s2, klíč vázaný na stroj).
+
+        DŮLEŽITÉ: výstup NIKDY necommitujte do gitu. Soubor patří jen na server
+        (např. C:\ProgramData\Tiskarny\apns.sealed) nebo vedle EXE.
 
         Použití:
           dotnet run --project tools/SealApns -- \
@@ -15,16 +18,18 @@ if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
             --p8 /cesta/AuthKey_XXX.p8 \
             [--bundle-id cz.samek.tiskarny] \
             [--sandbox] \
-            [--out src/Tiskarny/Security/apns.sealed]
-
-        Výstupní soubor je bezpečné commitnout (plaintext .p8 do gitu nedávejte).
+            [--out "%ProgramData%\Tiskarny\apns.sealed"]
         """);
     return args.Length == 0 ? 1 : 0;
 }
 
 string? keyId = null, teamId = null, p8Path = null, bundleId = DefaultBundleId;
 var production = true;
-var outPath = Path.GetFullPath(Path.Combine("src", "Tiskarny", "Security", "apns.sealed"));
+var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+var outPath = Path.GetFullPath(Path.Combine(
+    string.IsNullOrWhiteSpace(programData) ? "." : programData,
+    "Tiskarny",
+    "apns.sealed"));
 
 for (var i = 0; i < args.Length; i++)
 {
@@ -67,16 +72,7 @@ if (!p8.Contains("BEGIN PRIVATE KEY", StringComparison.Ordinal))
     p8 = "-----BEGIN PRIVATE KEY-----\n" + compact + "\n-----END PRIVATE KEY-----";
 }
 
-var payload = JsonSerializer.Serialize(new
-{
-    keyId = keyId!.Trim(),
-    teamId = teamId!.Trim(),
-    bundleId = string.IsNullOrWhiteSpace(bundleId) ? DefaultBundleId : bundleId!.Trim(),
-    p8,
-    production
-});
-
-var sealedText = SecretBox.Seal(payload);
+var sealedText = BundledApns.SealPayload(keyId!, teamId!, bundleId ?? DefaultBundleId, p8, production);
 Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 File.WriteAllText(outPath, sealedText + Environment.NewLine);
 
@@ -91,5 +87,5 @@ Console.WriteLine("OK — zapsáno: " + outPath);
 Console.WriteLine(production
     ? "Režim: Production (App Store / TestFlight)"
     : "Režim: Sandbox (Xcode debug)");
-Console.WriteLine("Plaintext .p8 do gitu nedávejte. Commitněte jen apns.sealed.");
+Console.WriteLine("Plaintext .p8 ani apns.sealed do gitu nedávejte.");
 return 0;

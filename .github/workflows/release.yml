@@ -42,6 +42,10 @@ jobs:
           $setup = Get-ChildItem .\dist\Tiskarny-*-win-x64-setup.exe | Select-Object -First 1
           if (-not $zip) { throw "Zip balíček nebyl vytvořen." }
           if (-not $setup) { throw "Setup.exe nebyl vytvořen." }
+          $shaPath = "$($zip.FullName).sha256"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $zip.FullName).Hash.ToLowerInvariant()
+          Set-Content -Path $shaPath -Value ("{0} *{1}" -f $hash, $zip.Name) -Encoding ascii
+          Write-Host "SHA256: $hash"
           $tag = $env:GITHUB_REF_NAME
           $notes = @(
             'Samoobsažený balíček pro Windows Server (x64).',
@@ -50,6 +54,6 @@ jobs:
             '',
             'Alternativa: rozbalte zip a spusťte `instalace.ps1` jako správce.',
             '',
-            'Aktualizace na běžícím serveru proběhne automaticky z GitHub Releases.'
+            'Automatické aktualizace ověřují SHA-256 soubor `*-win-x64.zip.sha256` před instalací.'
           ) -join "`n"
-          gh release create $tag $zip.FullName $setup.FullName --title $tag --notes $notes
+          gh release create $tag $zip.FullName $shaPath $setup.FullName --title $tag --notes $notes
