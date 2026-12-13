@@ -53,7 +53,7 @@ API (Bearer token po `POST /api/login`):
 - `DELETE /api/devices` — odregistrace tokenu
 - `POST /api/logout` — zneplatní token
 
-Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. APNs klíč se **neukládá do gitu**; na serveru ho nastavíte v Nastavení (Key ID / Team ID / `.p8`) nebo lokálním `apns.sealed` v `ProgramData\Tiskarny` (nástroj `tools/SealApns`).
+Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Oficiální release z GitHubu má `apns.sealed` v balíčku, takže push funguje po instalaci bez ručního Apple nastavení. Preferované: CI secrets (`APNS_*`) při tagu přegenerují sealed. Dočasně může být distributable `Security/apns.sealed` ve větvi release (s1 — není secret vault). Alternativa: Key ID / Team ID / `.p8` v Nastavení.
 
 ## Report spotřeby stran
 
@@ -65,19 +65,31 @@ Repo je **veřejné**. Služba jednou po startu a pak **jednou denně** zkontrol
 
 V **Nastavení** stačí nechat zapnuté „Automaticky stahovat…“ (nebo vypnout). Tlačítko **Zkontrolovat aktualizaci** spustí kontrolu hned.
 
-## APNs klíč (lokálně, ne v gitu)
+## APNs klíč (release)
 
-`.p8` **nedávejte** do gitu. Buď vyplňte Key ID / Team ID / PEM v Nastavení, nebo na serveru:
+Plaintext `.p8` **nedávejte** do gitu. Release balíček bere `apns.sealed` takto:
+
+1. **CI secrets** (preferováno) — při tagu `sestavit.ps1` vyrobí nový distributable sealed:
+   | Secret | Obsah |
+   |--------|--------|
+   | `APNS_KEY_ID` | Key ID z Apple Developer |
+   | `APNS_TEAM_ID` | Team ID |
+   | `APNS_P8_PEM` | celý obsah `.p8` (PEM) nebo base64 PEM |
+   | `APNS_BUNDLE_ID` | volitelné, výchozí `cz.samek.tiskarny` |
+   | `APNS_SANDBOX` | volitelné, `1` = sandbox |
+2. **Fallback** — pokud secrets chybí, použije se `src/Tiskarny/Security/apns.sealed` (s1, stejný klíč ve všech instalacích). Po nastavení secrets soubor z gitu ideálně odstraňte a rotujte klíč.
+
+Po rotaci klíče secrets aktualizujte (nebo přegenerujte sealed) a vydejte nový tag.
+
+Lokálně (jeden server) bez CI:
 
 ```bash
 dotnet run --project tools/SealApns -- \
-  --key-id KEYID \
-  --team-id TEAMID \
-  --p8 /cesta/AuthKey_XXX.p8 \
+  --key-id KEYID --team-id TEAMID --p8 /cesta/AuthKey_XXX.p8 \
   --out "%ProgramData%\Tiskarny\apns.sealed"
 ```
 
-SMTP heslo, SNMP community a ruční `.p8` v databázi se šifrují klíčem vázaným na stroj (`tiskarny.s2.`).
+Pro ruční přibalení do publish použijte `--distributable`. SMTP heslo, SNMP community a ruční `.p8` v DB jsou `tiskarny.s2.` (klíč stroje).
 
 ## Vydání nové verze
 

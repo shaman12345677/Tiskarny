@@ -389,6 +389,15 @@ public class SecretBoxTests
     }
 
     [Fact]
+    public void DistributableSealUsesV1AndRoundTrips()
+    {
+        var sealedValue = Tiskarny.Security.SecretBox.SealDistributable("push-secret");
+        Assert.StartsWith(Tiskarny.Security.SecretBox.PrefixV1, sealedValue);
+        Assert.True(Tiskarny.Security.SecretBox.TryUnseal(sealedValue, out var plain));
+        Assert.Equal("push-secret", plain);
+    }
+
+    [Fact]
     public void LegacyV1StillUnseals()
     {
         // Stejný algoritmus jako historické s1 (pro migraci DB).

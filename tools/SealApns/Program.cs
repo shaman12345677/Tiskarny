@@ -6,10 +6,13 @@ const string DefaultBundleId = "cz.samek.tiskarny";
 if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
 {
     Console.WriteLine("""
-        SealApns — zašifruje APNs údaje do lokálního apns.sealed (AES s2, klíč vázaný na stroj).
+        SealApns — zašifruje APNs údaje do apns.sealed.
 
-        DŮLEŽITÉ: výstup NIKDY necommitujte do gitu. Soubor patří jen na server
-        (např. C:\ProgramData\Tiskarny\apns.sealed) nebo vedle EXE.
+        DŮLEŽITÉ: plaintext .p8 ani apns.sealed NIKDY necommitujte do gitu.
+
+        Režimy:
+          (výchozí)     s2 — klíč vázaný na stroj (ProgramData na jednom serveru)
+          --distributable  s1 — pro CI release balíček (funguje na všech instalacích)
 
         Použití:
           dotnet run --project tools/SealApns -- \
@@ -18,13 +21,15 @@ if (args.Length == 0 || args.Contains("-h") || args.Contains("--help"))
             --p8 /cesta/AuthKey_XXX.p8 \
             [--bundle-id cz.samek.tiskarny] \
             [--sandbox] \
-            [--out "%ProgramData%\Tiskarny\apns.sealed"]
+            [--distributable] \
+            [--out cesta\apns.sealed]
         """);
     return args.Length == 0 ? 1 : 0;
 }
 
 string? keyId = null, teamId = null, p8Path = null, bundleId = DefaultBundleId;
 var production = true;
+var distributable = false;
 var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 var outPath = Path.GetFullPath(Path.Combine(
     string.IsNullOrWhiteSpace(programData) ? "." : programData,
@@ -45,6 +50,7 @@ for (var i = 0; i < args.Length; i++)
         case "--out": outPath = Path.GetFullPath(Next()); break;
         case "--sandbox": production = false; break;
         case "--production": production = true; break;
+        case "--distributable": distributable = true; break;
         default:
             Console.Error.WriteLine("Neznámý argument: " + a);
             return 1;
@@ -72,7 +78,18 @@ if (!p8.Contains("BEGIN PRIVATE KEY", StringComparison.Ordinal))
     p8 = "-----BEGIN PRIVATE KEY-----\n" + compact + "\n-----END PRIVATE KEY-----";
 }
 
-var sealedText = BundledApns.SealPayload(keyId!, teamId!, bundleId ?? DefaultBundleId, p8, production);
+var payload = JsonSerializer.Serialize(new
+{
+    keyId = keyId!.Trim(),
+    teamId = teamId!.Trim(),
+    bundleId = string.IsNullOrWhiteSpace(bundleId) ? DefaultBundleId : bundleId!.Trim(),
+    p8,
+    production
+});
+
+var sealedText = distributable
+    ? SecretBox.SealDistributable(payload)
+    : SecretBox.Seal(payload);
 Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 File.WriteAllText(outPath, sealedText + Environment.NewLine);
 
@@ -84,6 +101,7 @@ if (!check.Contains(keyId!, StringComparison.Ordinal))
 }
 
 Console.WriteLine("OK — zapsáno: " + outPath);
+Console.WriteLine(distributable ? "Formát: s1 (distributable / release)" : "Formát: s2 (jen tento stroj)");
 Console.WriteLine(production
     ? "Režim: Production (App Store / TestFlight)"
     : "Režim: Sandbox (Xcode debug)");

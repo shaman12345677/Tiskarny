@@ -30,6 +30,13 @@ jobs:
 
       - name: Build package
         shell: pwsh
+        env:
+          # Repo → Settings → Secrets and variables → Actions
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          APNS_P8_PEM: ${{ secrets.APNS_P8_PEM }}
+          APNS_BUNDLE_ID: ${{ secrets.APNS_BUNDLE_ID }}
+          APNS_SANDBOX: ${{ secrets.APNS_SANDBOX }}
         run: |
           powershell -ExecutionPolicy Bypass -File .\scripts\sestavit.ps1
 
@@ -54,6 +61,8 @@ jobs:
             '',
             'Alternativa: rozbalte zip a spusťte `instalace.ps1` jako správce.',
             '',
-            'Automatické aktualizace ověřují SHA-256 soubor `*-win-x64.zip.sha256` před instalací.'
+            'Automatické aktualizace ověřují SHA-256 (`*-win-x64.zip.sha256`) nebo GitHub asset digest.',
+            '',
+            'Push notifikace: APNs klíč je v balíčku (apns.sealed) — na serveru nic z Apple Developer nevyplňujete.'
           ) -join "`n"
           gh release create $tag $zip.FullName $shaPath $setup.FullName --title $tag --notes $notes

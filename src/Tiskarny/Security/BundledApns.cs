@@ -12,8 +12,9 @@ public sealed record ApnsCredentials(
     bool FromBundle);
 
 /// <summary>
-/// APNs údaje. Vestavěný apns.sealed z gitu byl odstraněn (klíč s1 byl veřejný).
-/// Volitelně lze načíst lokální soubor vedle EXE nebo z ProgramData (schránka s2 / plaintext PEM jen lokálně).
+/// APNs údaje. Soubor <c>apns.sealed</c> se do gitu nedává — CI ho při release
+/// vyrobí ze GitHub Secrets a přibalí vedle EXE, aby push fungoval všem instalacím.
+/// Ruční Key/Team/.p8 v Nastavení zůstává jako fallback.
 /// </summary>
 public static class BundledApns
 {
@@ -54,7 +55,15 @@ public static class BundledApns
         return null;
     }
 
-    public static string SealPayload(string keyId, string teamId, string bundleId, string p8, bool production)
+    public static string SealPayload(string keyId, string teamId, string bundleId, string p8, bool production) =>
+        SealPayloadCore(keyId, teamId, bundleId, p8, production, distributable: false);
+
+    /// <summary>Pro CI release balíček — dešifrovatelné na libovolném stroji (s1).</summary>
+    public static string SealPayloadDistributable(string keyId, string teamId, string bundleId, string p8, bool production) =>
+        SealPayloadCore(keyId, teamId, bundleId, p8, production, distributable: true);
+
+    private static string SealPayloadCore(
+        string keyId, string teamId, string bundleId, string p8, bool production, bool distributable)
     {
         var dto = new PayloadDto
         {
@@ -65,7 +74,7 @@ public static class BundledApns
             Production = production
         };
         var json = JsonSerializer.Serialize(dto, JsonOptions);
-        return SecretBox.Seal(json);
+        return distributable ? SecretBox.SealDistributable(json) : SecretBox.Seal(json);
     }
 
     private static ApnsCredentials? LoadLocalFile()

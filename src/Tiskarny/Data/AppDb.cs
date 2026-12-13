@@ -192,8 +192,8 @@ public static class DbSeeder
         Put(db, SettingKeys.MailWindowEnabled, "0");
         Put(db, SettingKeys.MailWindowStart, "06:00");
         Put(db, SettingKeys.MailWindowEnd, "22:00");
-        // Push defaultně vypnutý, dokud admin nenastaví APNs (vestavěný klíč z gitu byl odstraněn).
-        Put(db, SettingKeys.ApnsEnabled, "0");
+        // Push defaultně zapnutý — credentials bere z apns.sealed v release (CI) nebo z Nastavení.
+        Put(db, SettingKeys.ApnsEnabled, "1");
         Put(db, SettingKeys.ApnsProduction, "1");
         Put(db, SettingKeys.ApnsBundleId, "cz.samek.tiskarny");
         MigrateMailCategories(db);
