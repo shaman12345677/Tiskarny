@@ -6,8 +6,9 @@ namespace Tiskarny.Security;
 /// <summary>
 /// AES-256-GCM schránka pro citlivé hodnoty (SMTP heslo, APNs .p8, SNMP community).
 /// <list type="bullet">
-/// <item><c>tiskarny.s2.</c> — klíč odvozený ze stroje (ne z gitu); preferovaný formát.</item>
-/// <item><c>tiskarny.s1.</c> — legacy klíč z binárky; jen pro čtení / migraci (kompromitovaný ve veřejném repu).</item>
+/// <item><c>tiskarny.s2.</c> — klíč odvozený ze stroje; pro tajemství v DB na jednom serveru.</item>
+/// <item><c>tiskarny.s1.</c> — distribuční obfuskace v binárce (release <c>apns.sealed</c>);
+///   dešifruje se na libovolném PC. Není náhrada za secret vault — plaintext .p8 do gitu nepatří.</item>
 /// </list>
 /// </summary>
 public static class SecretBox
@@ -16,7 +17,7 @@ public static class SecretBox
     public const string PrefixV2 = "tiskarny.s2.";
     public const string Prefix = PrefixV2;
 
-    // Legacy materiál s1 — ponechán jen pro Unseal/migraci existujících DB.
+    // Distribuční materiál s1 (v binárce) — pro release apns.sealed + migraci starých DB.
     private static readonly byte[] PartA =
     [
         0xA3, 0x19, 0x5E, 0xC2, 0x77, 0x0B, 0xD4, 0x91,
@@ -50,6 +51,16 @@ public static class SecretBox
     {
         ArgumentException.ThrowIfNullOrEmpty(plaintext);
         return SealWith(plaintext, DeriveMachineKey(), AadV2, PrefixV2);
+    }
+
+    /// <summary>
+    /// Schránka pro soubory v release balíčku (stejný klíč na všech instalacích).
+    /// Používej jen v CI ze secretů — výsledek necommituj do gitu.
+    /// </summary>
+    public static string SealDistributable(string plaintext)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(plaintext);
+        return SealWith(plaintext, DeriveLegacyKey(), AadV1, PrefixV1);
     }
 
     public static string Unseal(string sealedValue)
