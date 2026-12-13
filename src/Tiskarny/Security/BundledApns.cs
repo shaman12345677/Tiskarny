@@ -140,6 +140,8 @@ public static class BundledApns
     private static IEnumerable<string> CandidatePaths()
     {
         yield return Path.Combine(AppContext.BaseDirectory, "apns.sealed");
+        // Starší publish mohl nechat soubor v podadresáři Security/
+        yield return Path.Combine(AppContext.BaseDirectory, "Security", "apns.sealed");
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         if (!string.IsNullOrWhiteSpace(programData))
             yield return Path.Combine(programData, "Tiskarny", "apns.sealed");

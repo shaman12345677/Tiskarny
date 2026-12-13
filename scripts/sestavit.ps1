@@ -59,7 +59,11 @@ if ($hasApns) {
     }
 }
 elseif (Test-Path $sealedOut) {
-    Write-Host "APNs: používám přibalený apns.sealed z publish (Security/apns.sealed)."
+    Write-Host "APNs: používám přibalený apns.sealed z publish."
+}
+elseif (Test-Path (Join-Path $out "Security\apns.sealed")) {
+    Copy-Item (Join-Path $out "Security\apns.sealed") $sealedOut -Force
+    Write-Host "APNs: zkopírován Security/apns.sealed vedle EXE."
 }
 elseif ($env:GITHUB_ACTIONS -eq "true") {
     throw "V CI chybí APNS_* secrety i Security/apns.sealed — push u cizích instalací by nefungoval."

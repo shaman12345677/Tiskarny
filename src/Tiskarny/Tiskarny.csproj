@@ -28,8 +28,8 @@
 
   <ItemGroup>
     <None Include="..\..\scripts\aktualizace.ps1" Link="aktualizace.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <!-- Distributable apns.sealed (s1): CI secrets ho při release přepíšou; jinak se použije tento soubor. -->
-    <None Include="Security\apns.sealed" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('Security\apns.sealed')" />
+    <!-- Distributable apns.sealed (s1) vedle EXE — CI secrets ho při release přepíšou. -->
+    <None Include="Security\apns.sealed" Link="apns.sealed" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('Security\apns.sealed')" />
   </ItemGroup>
 
 </Project>
