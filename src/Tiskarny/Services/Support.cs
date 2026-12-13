@@ -155,6 +155,24 @@ public sealed class SettingsStore(AppDb db)
         SettingKeys.UpdateToken
     };
 
+    /// <summary>SNMP community — šifrovat při ukládání, dešifrovat při čtení.</summary>
+    public static string ProtectCommunity(string? community)
+    {
+        var value = string.IsNullOrWhiteSpace(community) ? "public" : community.Trim();
+        if (Security.SecretBox.IsSealed(value))
+            return Security.SecretBox.MigrateToCurrent(value);
+        return Security.SecretBox.Seal(value);
+    }
+
+    public static string RevealCommunity(string? community)
+    {
+        if (string.IsNullOrWhiteSpace(community))
+            return "public";
+        if (Security.SecretBox.IsSealed(community))
+            return Security.SecretBox.TryUnseal(community, out var plain) ? plain : "public";
+        return community;
+    }
+
     private Dictionary<string, string>? cache;
 
     public string Get(string key, string fallback = "")
@@ -175,8 +193,13 @@ public sealed class SettingsStore(AppDb db)
     public void Set(string key, string value)
     {
         cache = null;
-        if (EncryptedKeys.Contains(key) && value.Length > 0 && !Security.SecretBox.IsSealed(value))
-            value = Security.SecretBox.Seal(value);
+        if (EncryptedKeys.Contains(key) && value.Length > 0)
+        {
+            if (Security.SecretBox.IsLegacySealed(value))
+                value = Security.SecretBox.MigrateToCurrent(value);
+            else if (!Security.SecretBox.IsSealed(value))
+                value = Security.SecretBox.Seal(value);
+        }
         var row = db.Settings.Find(key);
         if (row is null)
             db.Settings.Add(new Setting { Key = key, Value = value });

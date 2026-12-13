@@ -134,7 +134,7 @@ public sealed class SkenModel(AppDb db, NetworkScanner scanner, IMemoryCache cac
             Name = name,
             HasCustomName = !string.IsNullOrWhiteSpace(hit.Name),
             Model = hit.Model,
-            Community = item.Community,
+            Community = SettingsStore.ProtectCommunity(item.Community),
             Port = item.Port,
             SnmpVersion = 2,
             Enabled = true,

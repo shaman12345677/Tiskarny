@@ -79,7 +79,7 @@ public sealed class MonitoringService(
             try
             {
                 probeResult = await Task.Run(
-                    () => probe.Read(printer.Host, printer.Port, printer.Community, printer.SnmpVersion, printer.LastSnmpVersion, timeout),
+                    () => probe.Read(printer.Host, printer.Port, SettingsStore.RevealCommunity(printer.Community), printer.SnmpVersion, printer.LastSnmpVersion, timeout),
                     ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

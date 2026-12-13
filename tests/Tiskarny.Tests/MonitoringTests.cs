@@ -375,3 +375,104 @@ public class MailPolicyTests
         Assert.Equal(64, a.Length);
     }
 }
+
+
+public class SecretBoxTests
+{
+    [Fact]
+    public void SealRoundTripUsesV2Prefix()
+    {
+        var sealedValue = Tiskarny.Security.SecretBox.Seal("tajne-heslo");
+        Assert.StartsWith(Tiskarny.Security.SecretBox.PrefixV2, sealedValue);
+        Assert.True(Tiskarny.Security.SecretBox.TryUnseal(sealedValue, out var plain));
+        Assert.Equal("tajne-heslo", plain);
+    }
+
+    [Fact]
+    public void LegacyV1StillUnseals()
+    {
+        // Stejný algoritmus jako historické s1 (pro migraci DB).
+        var sealedV1 = SealLegacy("legacy-secret");
+        Assert.True(Tiskarny.Security.SecretBox.IsLegacySealed(sealedV1));
+        Assert.True(Tiskarny.Security.SecretBox.TryUnseal(sealedV1, out var plain));
+        Assert.Equal("legacy-secret", plain);
+        var migrated = Tiskarny.Security.SecretBox.MigrateToCurrent(sealedV1);
+        Assert.StartsWith(Tiskarny.Security.SecretBox.PrefixV2, migrated);
+        Assert.True(Tiskarny.Security.SecretBox.TryUnseal(migrated, out var plain2));
+        Assert.Equal("legacy-secret", plain2);
+    }
+
+    private static string SealLegacy(string plaintext)
+    {
+        // Duplikace s1 jen pro test — ověří zpětnou kompatibilitu Unseal.
+        byte[] PartA = [0xA3,0x19,0x5E,0xC2,0x77,0x0B,0xD4,0x91,0x3F,0x68,0xE1,0x2C,0x94,0x57,0x0A,0xBD];
+        byte[] PartB = [0x5C,0xE6,0x21,0x8F,0x14,0xA9,0x73,0x40,0xD8,0x05,0xBE,0x6A,0xF1,0x3C,0x87,0x29];
+        byte[] PartC = [0x11,0xC8,0x46,0x9D,0x2A,0xF5,0x60,0x83,0xE7,0x1B,0x4F,0xA0,0x75,0xD2,0x08,0x6E];
+        var key = new byte[32];
+        for (var i = 0; i < 16; i++)
+        {
+            key[i] = (byte)(PartA[i] ^ PartB[i] ^ 0x5A);
+            key[16 + i] = (byte)(PartB[i] ^ PartC[i] ^ 0xA5);
+        }
+        var mix = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("cz.samek.tiskarny|apns|2026"));
+        for (var i = 0; i < 32; i++) key[i] ^= mix[i];
+        var plain = System.Text.Encoding.UTF8.GetBytes(plaintext);
+        var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12);
+        var cipher = new byte[plain.Length];
+        var tag = new byte[16];
+        var aad = System.Text.Encoding.UTF8.GetBytes("tiskarny-apns-appstore-v1");
+        using var aes = new System.Security.Cryptography.AesGcm(key, tag.Length);
+        aes.Encrypt(nonce, plain, cipher, tag, aad);
+        var packed = new byte[nonce.Length + cipher.Length + tag.Length];
+        Buffer.BlockCopy(nonce, 0, packed, 0, nonce.Length);
+        Buffer.BlockCopy(cipher, 0, packed, nonce.Length, cipher.Length);
+        Buffer.BlockCopy(tag, 0, packed, nonce.Length + cipher.Length, tag.Length);
+        return "tiskarny.s1." + Convert.ToBase64String(packed);
+    }
+}
+
+public class UpdateSecurityTests
+{
+    [Fact]
+    public void AllowsOnlyHttpsGithubHosts()
+    {
+        Assert.True(UpdateChecker.IsAllowedDownloadUrl("https://github.com/org/repo/releases/download/v1/a.zip"));
+        Assert.True(UpdateChecker.IsAllowedDownloadUrl("https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/2"));
+        Assert.False(UpdateChecker.IsAllowedDownloadUrl("http://github.com/org/repo/a.zip"));
+        Assert.False(UpdateChecker.IsAllowedDownloadUrl("https://evil.example/a.zip"));
+    }
+
+    [Fact]
+    public void ParsesSha256File()
+    {
+        var hash = new string('a', 64);
+        Assert.Equal(hash, UpdateChecker.ParseSha256File(hash + " *Tiskarny-1.0.0-win-x64.zip\n", "Tiskarny-1.0.0-win-x64.zip"));
+        Assert.Equal(hash, UpdateChecker.ParseSha256File(hash + "\n", "anything.zip"));
+    }
+
+    [Fact]
+    public void ParsesGithubAssetDigest()
+    {
+        var hash = new string('b', 64);
+        Assert.Equal(hash, UpdateChecker.ParseDigestField("sha256:" + hash));
+        Assert.Equal(hash, UpdateChecker.ParseDigestField("SHA256:" + hash.ToUpperInvariant()));
+        Assert.Null(UpdateChecker.ParseDigestField("md5:deadbeef"));
+        Assert.Null(UpdateChecker.ParseDigestField(""));
+    }
+
+    [Fact]
+    public void SafeExtractRejectsZipSlip()
+    {
+        var work = Path.Combine(Path.GetTempPath(), "tiskarny-zip-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(work);
+        var zipPath = Path.Combine(work, "bad.zip");
+        var extract = Path.Combine(work, "out");
+        using (var zs = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            var entry = zs.CreateEntry("../evil.txt");
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write("x");
+        }
+        Assert.Throws<InvalidOperationException>(() => UpdateChecker.SafeExtractZip(zipPath, extract));
+    }
+}

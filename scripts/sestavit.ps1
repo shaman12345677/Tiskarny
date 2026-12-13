@@ -26,9 +26,14 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($out, $zipPath)
 
+$shaPath = "$zipPath.sha256"
+$hash = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
+Set-Content -Path $shaPath -Value ("{0} *{1}" -f $hash, $zipName) -Encoding ascii
+
 Write-Host ""
 Write-Host "Sestaveno: $out"
 Write-Host "Balíček:   $zipPath"
+Write-Host "SHA-256:   $shaPath ($hash)"
 
 function Find-Iscc {
     $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue

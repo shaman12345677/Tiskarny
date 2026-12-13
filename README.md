@@ -20,7 +20,7 @@ Vznikne složka `publish`, zip `dist\Tiskarny-x.y.z-win-x64.zip` a (pokud je ISC
 
 1. Stáhněte `Tiskarny-*-win-x64-setup.exe` z [GitHub Releases](https://github.com/shaman12345677/Tiskarny/releases).
 2. Spusťte jako správce, v průvodci potvrďte složku a port (výchozí **5080**).
-3. Otevřete `http://jmeno-serveru:5080`, nastavte heslo a přidejte tiskárny.
+3. **První heslo** nastavte na serveru přes `http://127.0.0.1:5080` (vzdálený přístup k `/prvni-spusteni` je zablokovaný). Pak můžete otevřít `http://jmeno-serveru:5080` a přidat tiskárny.
 
 Tichá instalace: `Tiskarny-…-setup.exe /SILENT /PORT=5088`
 
@@ -53,7 +53,7 @@ API (Bearer token po `POST /api/login`):
 - `DELETE /api/devices` — odregistrace tokenu
 - `POST /api/logout` — zneplatní token
 
-Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Pro App Store je APNs klíč **zašifrovaný** v `apns.sealed` — uživatel nic z Apple Developer nevyplňuje, stačí zapnout push a přihlásit iPhone.
+Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. APNs klíč se **neukládá do gitu**; na serveru ho nastavíte v Nastavení (Key ID / Team ID / `.p8`) nebo lokálním `apns.sealed` v `ProgramData\Tiskarny` (nástroj `tools/SealApns`).
 
 ## Report spotřeby stran
 
@@ -61,23 +61,23 @@ Stránka **Report** (`/report`) ukáže za zvolený měsíc vytištěné strany 
 
 ## Automatické aktualizace
 
-Repo je **veřejné**. Služba jednou po startu a pak **jednou denně** zkontroluje [GitHub Releases](https://github.com/shaman12345677/Tiskarny/releases). Když najde novější verzi, stáhne zip, zastaví službu, nahradí soubory v `C:\Program Files\Tiskarny` a znovu ji spustí. Data v `C:\ProgramData\Tiskarny` se nemění. **Token není potřeba.**
+Repo je **veřejné**. Služba jednou po startu a pak **jednou denně** zkontroluje [GitHub Releases](https://github.com/shaman12345677/Tiskarny/releases). Když najde novější verzi, stáhne zip **jen z GitHub hostitelů**, ověří **SHA-256** (`*-win-x64.zip.sha256`), bezpečně rozbalí archiv, zastaví službu, nahradí soubory v `C:\Program Files\Tiskarny` a znovu ji spustí. Data v `C:\ProgramData\Tiskarny` se nemění. Bez kontrolního souboru se aktualizace **neprovede**.
 
 V **Nastavení** stačí nechat zapnuté „Automaticky stahovat…“ (nebo vypnout). Tlačítko **Zkontrolovat aktualizaci** spustí kontrolu hned.
 
-## App Store APNs (zašifrovaný klíč)
+## APNs klíč (lokálně, ne v gitu)
 
-Před releasem pro veřejnost zavažte svůj `.p8` (soubor **nedávejte** do gitu):
+`.p8` **nedávejte** do gitu. Buď vyplňte Key ID / Team ID / PEM v Nastavení, nebo na serveru:
 
 ```bash
 dotnet run --project tools/SealApns -- \
   --key-id KEYID \
   --team-id TEAMID \
   --p8 /cesta/AuthKey_XXX.p8 \
-  --out src/Tiskarny/Security/apns.sealed
+  --out "%ProgramData%\Tiskarny\apns.sealed"
 ```
 
-Commitněte jen `apns.sealed`. SMTP heslo a ruční `.p8` v databázi se také ukládají zašifrovaně.
+SMTP heslo, SNMP community a ruční `.p8` v databázi se šifrují klíčem vázaným na stroj (`tiskarny.s2.`).
 
 ## Vydání nové verze
 

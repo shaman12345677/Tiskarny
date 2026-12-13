@@ -28,8 +28,6 @@
 
   <ItemGroup>
     <None Include="..\..\scripts\aktualizace.ps1" Link="aktualizace.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <EmbeddedResource Include="Security\apns.sealed" LogicalName="Tiskarny.Security.apns.sealed" Condition="Exists('Security\apns.sealed')" />
-    <None Include="Security\apns.sealed" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('Security\apns.sealed')" />
   </ItemGroup>
 
 </Project>

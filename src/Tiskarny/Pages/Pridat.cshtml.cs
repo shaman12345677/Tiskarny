@@ -74,7 +74,7 @@ public sealed class PridatModel(AppDb db, SnmpProbe probe, MonitoringService mon
             Name = custom ? Input.Name!.Trim() : Input.Host,
             HasCustomName = custom,
             Location = string.IsNullOrWhiteSpace(Input.Location) ? null : Input.Location.Trim(),
-            Community = Input.Community,
+            Community = SettingsStore.ProtectCommunity(Input.Community),
             Port = Input.Port,
             SnmpVersion = Input.SnmpVersion,
             Enabled = true,
