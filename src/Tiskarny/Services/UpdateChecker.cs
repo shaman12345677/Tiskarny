@@ -124,8 +124,8 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
 
         if (string.IsNullOrWhiteSpace(release.Sha256Url) && string.IsNullOrWhiteSpace(release.Sha256Inline))
         {
-            logger.LogWarning("Release {Tag} nemá SHA-256 soubor — aktualizace odmítnuta.", release.Tag);
-            return (false, $"Release {release.Tag} nemá SHA-256 kontrolní soubor. Aktualizace byla z bezpečnostních důvodů odmítnuta.");
+            logger.LogWarning("Release {Tag} nemá SHA-256 (ani asset digest) — aktualizace odmítnuta.", release.Tag);
+            return (false, $"Release {release.Tag} nemá SHA-256. Aktualizace byla z bezpečnostních důvodů odmítnuta.");
         }
 
         if (!IsAllowedDownloadUrl(release.AssetUrl))
@@ -142,8 +142,9 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
 
         await DownloadAsync(release.AssetUrl, zipPath, ct);
 
-        var expectedHash = release.Sha256Inline;
-        if (string.IsNullOrWhiteSpace(expectedHash) && !string.IsNullOrWhiteSpace(release.Sha256Url))
+        // Preferuj samostatný *.sha256 z Releases; jinak GitHub API field digest.
+        string? expectedHash = null;
+        if (!string.IsNullOrWhiteSpace(release.Sha256Url))
         {
             if (!IsAllowedDownloadUrl(release.Sha256Url))
                 return (false, "URL kontrolního součtu není důvěryhodná.");
@@ -151,6 +152,8 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
             await DownloadAsync(release.Sha256Url, hashPath, ct);
             expectedHash = ParseSha256File(await File.ReadAllTextAsync(hashPath, ct), release.AssetName);
         }
+        else
+            expectedHash = release.Sha256Inline;
 
         if (string.IsNullOrWhiteSpace(expectedHash))
             return (false, "Nepodařilo se načíst očekávaný SHA-256.");
@@ -219,6 +222,8 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
             return (null, "GitHub vrátil 404 — repo nebo release neexistuje, případně ještě není veřejné.");
         if (response.StatusCode == System.Net.HttpStatusCode.Forbidden)
             return (null, "GitHub API odmítlo požadavek (limit / Forbidden). Zkuste to později.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            return (null, "GitHub API vrátilo 401 — pro veřejné Releases token není potřeba; zkontrolujte síť/proxy.");
         if (!response.IsSuccessStatusCode)
             return (null, $"GitHub API odpovědělo {(int)response.StatusCode} {response.ReasonPhrase}.");
 
@@ -257,10 +262,26 @@ public sealed class UpdateChecker(IServiceScopeFactory scopes, ILogger<UpdateChe
                     continue;
                 assetName = name;
                 assetUrl = url;
+                // GitHub API už u assetů vrací digest (sha256:…); použijeme jako fallback
+                // když release ještě nemá samostatný *.sha256 soubor.
+                if (asset.TryGetProperty("digest", out var digestEl))
+                    sha256Inline = ParseDigestField(digestEl.GetString());
             }
         }
 
         return (new ReleaseInfo(tag, version, assetUrl, assetName, sha256Url, sha256Inline), null);
+    }
+
+    /// <summary>Parsuje GitHub asset <c>digest</c> ve tvaru <c>sha256:hex</c>.</summary>
+    public static string? ParseDigestField(string? digest)
+    {
+        if (string.IsNullOrWhiteSpace(digest))
+            return null;
+        var value = digest.Trim();
+        const string prefix = "sha256:";
+        if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            value = value[prefix.Length..].Trim();
+        return IsHexSha256(value) ? value.ToLowerInvariant() : null;
     }
 
     private static async Task DownloadAsync(string assetUrl, string targetPath, CancellationToken ct)

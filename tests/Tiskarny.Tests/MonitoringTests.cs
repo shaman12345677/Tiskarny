@@ -451,6 +451,16 @@ public class UpdateSecurityTests
     }
 
     [Fact]
+    public void ParsesGithubAssetDigest()
+    {
+        var hash = new string('b', 64);
+        Assert.Equal(hash, UpdateChecker.ParseDigestField("sha256:" + hash));
+        Assert.Equal(hash, UpdateChecker.ParseDigestField("SHA256:" + hash.ToUpperInvariant()));
+        Assert.Null(UpdateChecker.ParseDigestField("md5:deadbeef"));
+        Assert.Null(UpdateChecker.ParseDigestField(""));
+    }
+
+    [Fact]
     public void SafeExtractRejectsZipSlip()
     {
         var work = Path.Combine(Path.GetTempPath(), "tiskarny-zip-" + Guid.NewGuid().ToString("N"));
