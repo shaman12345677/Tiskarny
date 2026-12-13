@@ -18,7 +18,9 @@ Copy-Item (Join-Path $PSScriptRoot "instalace.ps1") $out -Force
 Copy-Item (Join-Path $PSScriptRoot "odinstalace.ps1") $out -Force
 Copy-Item (Join-Path $PSScriptRoot "aktualizace.ps1") $out -Force
 
-# APNs pro všechny instalace: CI předá APNS_* secrety → apns.sealed vedle EXE (ne do gitu).
+# APNs pro všechny instalace:
+# 1) CI secrets APNS_* → vždy přegenerují apns.sealed (preferováno)
+# 2) jinak Security/apns.sealed z publish (csproj CopyToPublishDirectory), pokud je v balíčku
 $sealedOut = Join-Path $out "apns.sealed"
 $hasApns = $env:APNS_KEY_ID -and $env:APNS_TEAM_ID -and $env:APNS_P8_PEM
 if ($hasApns) {
@@ -50,17 +52,20 @@ if ($hasApns) {
         & dotnet @sealArgs
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         if (-not (Test-Path $sealedOut)) { throw "apns.sealed nevznikl." }
-        Write-Host "APNs: přibaleno apns.sealed (distributable) do publish."
+        Write-Host "APNs: přibaleno apns.sealed ze secretů (distributable)."
     }
     finally {
         Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+elseif (Test-Path $sealedOut) {
+    Write-Host "APNs: používám přibalený apns.sealed z publish (Security/apns.sealed)."
+}
 elseif ($env:GITHUB_ACTIONS -eq "true") {
-    throw "V CI chybí secrety APNS_KEY_ID / APNS_TEAM_ID / APNS_P8_PEM — bez nich by push u cizích instalací nefungoval."
+    throw "V CI chybí APNS_* secrety i Security/apns.sealed — push u cizích instalací by nefungoval."
 }
 else {
-    Write-Warning "APNS_* env nejsou nastavené — balíček bude bez vestavěného push klíče (lze doplnit v Nastavení)."
+    Write-Warning "APNS_* env ani apns.sealed nejsou — balíček bez vestavěného push klíče (lze doplnit v Nastavení)."
 }
 
 New-Item -ItemType Directory -Force -Path $dist | Out-Null

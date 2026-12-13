@@ -63,6 +63,6 @@ jobs:
             '',
             'Automatické aktualizace ověřují SHA-256 (`*-win-x64.zip.sha256`) nebo GitHub asset digest.',
             '',
-            'Push notifikace: APNs klíč je přibalený z CI secrets (apns.sealed) — na serveru nic z Apple Developer nevyplňujete.'
+            'Push notifikace: APNs klíč je v balíčku (apns.sealed) — na serveru nic z Apple Developer nevyplňujete.'
           ) -join "`n"
           gh release create $tag $zip.FullName $shaPath $setup.FullName --title $tag --notes $notes

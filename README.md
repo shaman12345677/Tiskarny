@@ -53,7 +53,7 @@ API (Bearer token po `POST /api/login`):
 - `DELETE /api/devices` — odregistrace tokenu
 - `POST /api/logout` — zneplatní token
 
-Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Oficiální release z GitHubu má `apns.sealed` přibalený z **CI secrets** (do gitu nepatří), takže push funguje po instalaci bez ručního Apple nastavení. Alternativa: Key ID / Team ID / `.p8` v Nastavení.
+Widget se obnovuje **APNs pushem** ze serveru (stejné alerty jako e-mail) — bez WireGuard. Oficiální release z GitHubu má `apns.sealed` v balíčku, takže push funguje po instalaci bez ručního Apple nastavení. Preferované: CI secrets (`APNS_*`) při tagu přegenerují sealed. Dočasně může být distributable `Security/apns.sealed` ve větvi release (s1 — není secret vault). Alternativa: Key ID / Team ID / `.p8` v Nastavení.
 
 ## Report spotřeby stran
 
@@ -65,19 +65,21 @@ Repo je **veřejné**. Služba jednou po startu a pak **jednou denně** zkontrol
 
 V **Nastavení** stačí nechat zapnuté „Automaticky stahovat…“ (nebo vypnout). Tlačítko **Zkontrolovat aktualizaci** spustí kontrolu hned.
 
-## APNs klíč (CI secrets, ne git)
+## APNs klíč (release)
 
-`.p8` **nedávejte** do gitu. Pro oficiální Releases nastavte v GitHub → Settings → Secrets and variables → Actions:
+Plaintext `.p8` **nedávejte** do gitu. Release balíček bere `apns.sealed` takto:
 
-| Secret | Obsah |
-|--------|--------|
-| `APNS_KEY_ID` | Key ID z Apple Developer |
-| `APNS_TEAM_ID` | Team ID |
-| `APNS_P8_PEM` | celý obsah `.p8` (PEM) nebo base64 PEM |
-| `APNS_BUNDLE_ID` | volitelné, výchozí `cz.samek.tiskarny` |
-| `APNS_SANDBOX` | volitelné, `1` = sandbox |
+1. **CI secrets** (preferováno) — při tagu `sestavit.ps1` vyrobí nový distributable sealed:
+   | Secret | Obsah |
+   |--------|--------|
+   | `APNS_KEY_ID` | Key ID z Apple Developer |
+   | `APNS_TEAM_ID` | Team ID |
+   | `APNS_P8_PEM` | celý obsah `.p8` (PEM) nebo base64 PEM |
+   | `APNS_BUNDLE_ID` | volitelné, výchozí `cz.samek.tiskarny` |
+   | `APNS_SANDBOX` | volitelné, `1` = sandbox |
+2. **Fallback** — pokud secrets chybí, použije se `src/Tiskarny/Security/apns.sealed` (s1, stejný klíč ve všech instalacích). Po nastavení secrets soubor z gitu ideálně odstraňte a rotujte klíč.
 
-Release workflow z nich vyrobí distribuční `apns.sealed` a přibalí ho do zip/setup. Po rotaci klíče secrets aktualizujte a vydejte nový tag.
+Po rotaci klíče secrets aktualizujte (nebo přegenerujte sealed) a vydejte nový tag.
 
 Lokálně (jeden server) bez CI:
 
